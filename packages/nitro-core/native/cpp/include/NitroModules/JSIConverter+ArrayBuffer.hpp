@@ -8,6 +8,7 @@
 #include <NitroModules/JSICache.hpp>
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/detail/JSICompat.hpp>
 #include <cassert>
 #include <jsi/jsi.h>
 #include <memory>
@@ -39,7 +40,7 @@ struct JSIConverter<ArrayBuffer> final {
 #endif
 
     jsi::ArrayBuffer jsArrayBuffer = std::move(object).getArrayBuffer(runtime);
-    if (auto mutableBuffer = jsArrayBuffer.tryGetMutableBuffer(runtime)) {
+    if (auto mutableBuffer = detail::tryGetMutableBuffer(runtime, jsArrayBuffer)) {
       return ArrayBuffer(std::move(mutableBuffer));
     }
 

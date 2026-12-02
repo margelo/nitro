@@ -10,6 +10,8 @@
 #include <NitroModules/JSICache.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroLogger.hpp>
+#include <NitroModules/detail/RuntimeData.hpp>
+#include <optional>
 
 namespace margelo::nitro {
 
@@ -44,6 +46,54 @@ namespace {
                                                 .get = property.getter.toJSFunction(runtime),
                                             });
     }
+  }
+
+  // Older Hermes and JavaScriptCore builds (such as react-native-macos 0.83's) throw "This function cannot be used as a
+  // constructor" for host functions. On those runtimes, `new` goes through a plain JS function that calls the host function.
+  struct HostConstructorSupport {
+    // Empty when the runtime can construct host functions directly.
+    std::optional<jsi::Function> wrapHostFunction;
+  };
+
+  static constexpr jsi::UUID HOST_CONSTRUCTOR_SUPPORT_UUID{0x5b0f3c1e, 0x2d4a, 0x4e8b, 0x9c61, 0x7a3e5f2b8d14};
+
+  HostConstructorSupport createHostConstructorSupport(jsi::Runtime& runtime) {
+    jsi::Function probe = jsi::Function::createFromHostFunction(
+        runtime, jsi::PropNameID::forAscii(runtime, "probe"), 0,
+        [](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value { return jsi::Object(runtime); });
+    // JSI's callAsConstructor() skips the constructor check that JS `new` applies, so ask Reflect.construct() instead.
+    jsi::Function construct = runtime.global().getPropertyAsObject(runtime, "Reflect").getPropertyAsFunction(runtime, "construct");
+    try {
+      construct.call(runtime, std::move(probe), jsi::Array(runtime, 0));
+      return HostConstructorSupport{};
+    } catch (const std::exception& error) {
+      // The JSI library that threw may have its own copy of jsi::JSError's type info, so catch the std::exception base.
+      Logger::log(LogLevel::Info, "HybridClass", "Wrapping HybridClass constructors in JS because host functions are not constructible: %s",
+                  error.what());
+    }
+    auto source = std::make_shared<jsi::StringBuffer>(R"((function (hostFunction, name, length) {
+  const constructor = function () { return hostFunction.apply(this, arguments); };
+  Object.defineProperty(constructor, "name", { value: name });
+  Object.defineProperty(constructor, "length", { value: length });
+  return constructor;
+}))");
+    jsi::Function wrapHostFunction = runtime.evaluateJavaScript(source, "NitroHostConstructor.js").asObject(runtime).asFunction(runtime);
+    return HostConstructorSupport{.wrapHostFunction = std::move(wrapHostFunction)};
+  }
+
+  jsi::Function createConstructorFunction(jsi::Runtime& runtime, const std::string& name, size_t argumentCount,
+                                          jsi::HostFunctionType&& constructor) {
+    auto hostFunction = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, name),
+                                                              static_cast<unsigned int>(argumentCount), std::move(constructor));
+    const HostConstructorSupport& support = detail::RuntimeData::getOrCreate(runtime, HOST_CONSTRUCTOR_SUPPORT_UUID,
+                                                                             [&runtime] { return createHostConstructorSupport(runtime); });
+    if (!support.wrapHostFunction.has_value()) [[likely]] {
+      return hostFunction;
+    }
+    return support.wrapHostFunction
+        ->call(runtime, std::move(hostFunction), jsi::String::createFromUtf8(runtime, name), static_cast<double>(argumentCount))
+        .asObject(runtime)
+        .asFunction(runtime);
   }
 
 } // namespace
@@ -92,8 +142,7 @@ const JSClass& HybridClass::getOrCreateJSClass(jsi::Runtime& runtime) const {
       throw jsi::JSError(runtime, "HybridClass \"" + name + "\" has no public constructor.");
     };
   }
-  auto constructorFunction = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, _name),
-                                                                   static_cast<unsigned int>(argumentCount), std::move(constructor));
+  jsi::Function constructorFunction = createConstructorFunction(runtime, _name, argumentCount, std::move(constructor));
 
   // 6. Set the constructor's prototype to the base constructor to inherit static methods and properties.
   if (base != nullptr) {

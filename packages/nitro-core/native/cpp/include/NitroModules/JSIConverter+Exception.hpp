@@ -8,6 +8,7 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
+#include <NitroModules/detail/JSICompat.hpp>
 #include <exception>
 #include <jsi/jsi.h>
 
@@ -32,11 +33,11 @@ struct JSIConverter<std::exception_ptr> final {
     try {
       std::rethrow_exception(exception);
     } catch (const std::exception& e) {
-      return runtime.createError(jsi::String::createFromUtf8(runtime, e.what()));
+      return detail::createJSError(runtime, e.what());
     } catch (...) {
       // Some unknown exception was thrown - maybe an Objective-C error?
       std::string errorName = TypeInfo::getCurrentExceptionName();
-      return runtime.createError(jsi::String::createFromUtf8(runtime, "Unknown " + errorName + " error."));
+      return detail::createJSError(runtime, "Unknown " + errorName + " error.");
     }
   }
   static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
