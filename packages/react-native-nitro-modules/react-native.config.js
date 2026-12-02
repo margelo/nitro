@@ -7,6 +7,8 @@ module.exports = {
        * @type {import('@react-native-community/cli-types').IOSDependencyParams}
        */
       ios: {},
+      // react-native-macos builds NitroModules through CocoaPods.
+      macos: {},
       /**
        * @type {import('@react-native-community/cli-types').AndroidDependencyParams}
        */
