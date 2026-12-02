@@ -14,6 +14,8 @@ module Nitro
   # Keep discovery-only podspec/Podfile metadata while React Native CLI requires it.
   module CocoaPods
     SOURCE_EXTENSIONS = '*.{h,hh,hpp,hxx,c,cc,cpp,cxx,m,mm}'.freeze
+    IMPLEMENTATION_EXTENSIONS = '*.{c,cc,cpp,cxx,m,mm}'.freeze
+    HEADER_EXTENSIONS = '*.{h,hh,hpp,hxx}'.freeze
     SIMDUTF_VERSION = '1.0.1'.freeze
 
     class << self
@@ -191,7 +193,8 @@ module Nitro
         end
 
         cxx = base_spec(library, "#{name}Cxx")
-        cxx.source_files = source_patterns(shared_sources) + ["sources/#{cpp_headers}/**/*.{h,hpp}"]
+        cxx.source_files = source_patterns(shared_sources, IMPLEMENTATION_EXTENSIONS) + ["sources/#{cpp_headers}/**/*.{h,hpp}"]
+        cxx.preserve_paths = unmapped_header_patterns(shared_sources)
         cxx.public_header_files = "sources/#{cpp_headers}/**/*.{h,hpp}"
         cxx.header_mappings_dir = header_mapping_directory(library, cpp_headers, frameworks)
         cxx.module_map = "sources/#{cpp_headers}/module.modulemap"
@@ -233,7 +236,8 @@ module Nitro
         swift.dependency('SimdUTF', SIMDUTF_VERSION) if library[:runtime]
 
         bridge = base_spec(library, "#{name}SwiftBridge")
-        bridge.source_files = source_patterns(bridge_sources) + ["sources/#{bridge_headers}/**/*.{h,hpp}"]
+        bridge.source_files = source_patterns(bridge_sources, IMPLEMENTATION_EXTENSIONS) + ["sources/#{bridge_headers}/**/*.{h,hpp}"]
+        bridge.preserve_paths = unmapped_header_patterns(bridge_sources)
         bridge.public_header_files = "sources/#{bridge_headers}/**/*.{h,hpp}"
         bridge.header_mappings_dir = header_mapping_directory(library, bridge_headers, frameworks)
         bridge.module_map = "sources/#{bridge_headers}/module.modulemap"
@@ -338,14 +342,22 @@ module Nitro
         end
       end
 
-      def source_patterns(paths)
+      def source_patterns(paths, extensions = SOURCE_EXTENSIONS)
         paths.map do |path|
           if %w[.h .hh .hpp .hxx .c .cc .cpp .cxx .m .mm].include?(File.extname(path))
             "sources/#{path}"
           else
-            "sources/#{path}/**/#{SOURCE_EXTENSIONS}"
+            "sources/#{path}/**/#{extensions}"
           end
         end
+      end
+
+      # CocoaPods links every header in source_files relative to header_mappings_dir, so a header
+      # outside it would be linked outside the Pods directory, next to the app. Keep these headers
+      # out of source_files; add_source_search_paths makes them includable.
+      def unmapped_header_patterns(paths)
+        directories = paths.reject { |path| %w[.h .hh .hpp .hxx .c .cc .cpp .cxx .m .mm].include?(File.extname(path)) }
+        source_patterns(directories, HEADER_EXTENSIONS)
       end
 
       def add_source_search_paths(spec, library, sources)
@@ -373,7 +385,7 @@ module Nitro
         source_root = File.join(directory, 'sources')
         FileUtils.rm_rf(source_root)
         FileUtils.mkdir_p(source_root)
-        patterns = Array(spec.attributes_hash['source_files']).dup
+        patterns = Array(spec.attributes_hash['source_files']) + Array(spec.attributes_hash['preserve_paths'])
         module_map = spec.attributes_hash['module_map']
         patterns << module_map if module_map
         paths = patterns.flat_map do |pattern|
