@@ -7,8 +7,8 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
 #include <NitroModules/detail/JSICompat.hpp>
-#include <jsi/jsi.h>
 #include <array>
+#include <jsi/jsi.h>
 #include <memory>
 #include <tuple>
 

@@ -85,8 +85,8 @@ namespace {
                                           jsi::HostFunctionType&& constructor) {
     auto hostFunction = jsi::Function::createFromHostFunction(runtime, jsi::PropNameID::forAscii(runtime, name),
                                                               static_cast<unsigned int>(argumentCount), std::move(constructor));
-    const HostConstructorSupport& support =
-        detail::RuntimeData::getOrCreate(runtime, HOST_CONSTRUCTOR_SUPPORT_UUID, [&runtime] { return createHostConstructorSupport(runtime); });
+    const HostConstructorSupport& support = detail::RuntimeData::getOrCreate(runtime, HOST_CONSTRUCTOR_SUPPORT_UUID,
+                                                                             [&runtime] { return createHostConstructorSupport(runtime); });
     if (!support.wrapHostFunction.has_value()) [[likely]] {
       return hostFunction;
     }
