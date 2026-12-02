@@ -65,7 +65,7 @@ module Nitro
             materialize_sources(spec, directory, library.fetch(:directory))
             materialize_module_map(spec, directory, library.fetch(:directory))
             File.write(File.join(directory, "#{spec.name}.podspec.json"), spec.to_pretty_json)
-            podfile.pod(spec.name, :path => directory)
+            podfile.pod(spec.name, :path => relative_to_installation_root(directory))
           end
         end
         simdutf_specs.each do |spec|
@@ -73,7 +73,7 @@ module Nitro
           FileUtils.mkdir_p(directory)
           file = File.join(directory, "#{spec.name}.podspec.json")
           File.write(file, spec.to_pretty_json)
-          podfile.pod(spec.name, :podspec => file)
+          podfile.pod(spec.name, :podspec => relative_to_installation_root(file))
         end
       end
 
@@ -107,6 +107,11 @@ module Nitro
       end
 
       private
+
+      # Podfile.lock stores these paths, so keep it independent of the checkout location.
+      def relative_to_installation_root(path)
+        Pathname(path).relative_path_from(Pathname(Pod::Config.instance.installation_root)).to_s
+      end
 
       def register(spec, directory, module_name, dependencies, **options)
         validate_sources(spec)
