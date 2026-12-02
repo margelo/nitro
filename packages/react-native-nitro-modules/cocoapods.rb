@@ -307,14 +307,20 @@ module Nitro
 
       def rebase_source_paths(settings)
         settings.transform_values do |value|
-          value.gsub('$(PODS_TARGET_SRCROOT)', '$(PODS_TARGET_SRCROOT)/sources').gsub('${PODS_TARGET_SRCROOT}', '${PODS_TARGET_SRCROOT}/sources')
+          xcconfig_string(value).gsub('$(PODS_TARGET_SRCROOT)', '$(PODS_TARGET_SRCROOT)/sources').gsub('${PODS_TARGET_SRCROOT}', '${PODS_TARGET_SRCROOT}/sources')
         end
       end
 
       def merge_xcconfigs(current, additions)
         current.merge(additions) do |_key, previous, value|
-          value.start_with?('$(inherited)') ? "#{previous} #{value.delete_prefix('$(inherited)').strip}" : value
+          value = xcconfig_string(value)
+          value.start_with?('$(inherited)') ? "#{xcconfig_string(previous)} #{value.delete_prefix('$(inherited)').strip}" : value
         end
+      end
+
+      # React Native's dependency helpers store some settings, such as HEADER_SEARCH_PATHS, as arrays.
+      def xcconfig_string(value)
+        value.is_a?(Array) ? value.join(' ') : value
       end
 
       def merge_build_settings(spec, additions)
