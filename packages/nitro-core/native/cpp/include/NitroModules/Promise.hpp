@@ -153,8 +153,13 @@ private:
         Logger::log(LogLevel::Warning, "Promise", "%s was destroyed while still pending!", typeName.c_str());
         result = std::make_exception_ptr(std::runtime_error(std::string("Timeouted! ") + typeName + " was destroyed in native."));
         const TError& error = std::get<TError>(result);
+        // A destructor must not throw, so a failing listener must not stop the others or terminate.
         for (const auto& listener : onRejectedListeners) {
-          listener(error);
+          try {
+            listener(error);
+          } catch (...) {
+            Logger::log(LogLevel::Error, "Promise", "A listener threw while rejecting a destroyed %s!", typeName.c_str());
+          }
         }
       }
     }

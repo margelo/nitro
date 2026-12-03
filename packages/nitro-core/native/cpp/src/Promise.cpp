@@ -33,8 +33,13 @@ Promise<void>::State::~State() {
   if (!isResolved && !error) {
     Logger::log(LogLevel::Warning, "Promise", "Promise<void> was destroyed while it's still pending - it's now dangling!");
     error = std::make_exception_ptr(std::runtime_error("Timeouted! Promise<void> was destroyed in native."));
+    // A destructor must not throw, so a failing listener must not stop the others or terminate.
     for (const auto& listener : onRejectedListeners) {
-      listener(error);
+      try {
+        listener(error);
+      } catch (...) {
+        Logger::log(LogLevel::Error, "Promise", "A listener threw while rejecting a destroyed Promise<void>!");
+      }
     }
   }
 }
