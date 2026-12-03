@@ -9,6 +9,7 @@
 
 #include <NitroModules/NitroDefines.hpp>
 #include <exception>
+#include <functional>
 
 namespace margelo::nitro {
 
@@ -46,13 +47,26 @@ enum class ErrorSource {
  * Receives errors that cannot be delivered to JS, for example because nobody
  * awaits the call that threw.
  *
- * Errors reported here are currently logged in debug builds.
+ * By default, errors reported here are logged in debug builds. A host can receive them instead with
+ * `setHandler`, for example to pass them to a JS error handler.
  */
 class GlobalErrorHandler final {
 private:
   GlobalErrorHandler() = delete;
 
 public:
+  using Handler = std::function<void(ErrorSource source, const std::exception_ptr& error)>;
+
+  /**
+   * Sets the function that receives every reported error, replacing the default logging.
+   * Pass `nullptr` to restore the default.
+   *
+   * The handler can be called on any thread, including from `catch` blocks and destructors, and on several
+   * threads at once, so it must synchronize any state it shares.
+   * If it throws, the original error is logged in debug builds and dropped.
+   */
+  static void setHandler(Handler handler);
+
   /**
    * Reports the given `error` that happened in the given `source`.
    *
