@@ -53,9 +53,13 @@ static std::mutex handlerMutex;
 static std::shared_ptr<const GlobalErrorHandler::Handler> handler;
 
 void GlobalErrorHandler::setHandler(Handler newHandler) {
-  auto next = newHandler == nullptr ? nullptr : std::make_shared<const Handler>(std::move(newHandler));
-  std::lock_guard lock(handlerMutex);
-  handler = std::move(next);
+  auto swapped = newHandler == nullptr ? nullptr : std::make_shared<const Handler>(std::move(newHandler));
+  {
+    std::lock_guard lock(handlerMutex);
+    handler.swap(swapped);
+  }
+  // `swapped` now holds the old handler. It is destroyed here, after unlocking, because a destructor of
+  // something it captured may report an error, which takes the lock again.
 }
 
 void GlobalErrorHandler::reportError([[maybe_unused]] ErrorSource source, [[maybe_unused]] std::exception_ptr error) noexcept {

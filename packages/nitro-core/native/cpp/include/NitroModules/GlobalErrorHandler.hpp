@@ -61,8 +61,9 @@ public:
    * Sets the function that receives every reported error, replacing the default logging.
    * Pass `nullptr` to restore the default.
    *
-   * The handler can be called on any thread, including from `catch` blocks and destructors.
-   * If it throws, the error is logged in debug builds and dropped.
+   * The handler can be called on any thread, including from `catch` blocks and destructors, and on several
+   * threads at once, so it must synchronize any state it shares.
+   * If it throws, the original error is logged in debug builds and dropped.
    */
   static void setHandler(Handler handler);
 
