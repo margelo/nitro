@@ -143,9 +143,9 @@ public final class HybridSomeExternalObjectChildSpec_cxx: HybridSomeExternalObje
 
   // Constructor
 
-  public class func constructor() -> bridge.Result_void_ {
+  public class func constructor(numberCallback: (margelo.nitro.test.swift_bridge.Callback_void_double)?) -> bridge.Result_void_ {
     do {
-      let value = try HybridSomeExternalObjectChild()
+      let value = try HybridSomeExternalObjectChild(numberCallback: numberCallback.map { $0 })
       return bridge.Result_void_.withValue(value.getCxxWrapper().toUnsafe())
     } catch {
       return bridge.Result_void_.withError(error.toCpp())

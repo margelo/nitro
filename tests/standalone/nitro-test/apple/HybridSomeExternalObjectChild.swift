@@ -4,8 +4,11 @@ import NitroTestExternal
 class HybridSomeExternalObjectChild: HybridSomeExternalObjectChildSpec {
   var numberCallback: any Callback<Double, Void> = .native { _ in }
 
-  required override init() throws {
+  required init(numberCallback: (any Callback<Double, Void>)?) throws {
     try super.init()
+    if let numberCallback {
+      self.numberCallback = numberCallback
+    }
   }
 
   var childValue: Double {

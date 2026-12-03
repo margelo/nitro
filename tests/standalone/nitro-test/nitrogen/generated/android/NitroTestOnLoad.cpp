@@ -13,8 +13,8 @@
 #include <NitroTest/private/JHybridGrandchildSpec.hpp>
 #include <NitroTest/private/JHybridPlatformObjectSpec.hpp>
 #include <NitroTest/private/JHybridSomeExternalObjectChildSpec.hpp>
-#include <NitroTest/private/JHybridTestObjectSwiftKotlinSpec.hpp>
 #include <NitroTest/private/JCallback_void_double.hpp>
+#include <NitroTest/private/JHybridTestObjectSwiftKotlinSpec.hpp>
 #include <NitroTest/private/JCallback_std__vector_Powertrain__std__vector_Powertrain_.hpp>
 #include <NitroTest/private/JCallback_void.hpp>
 #include <NitroTest/private/JCallback_uint64_t_uint64_t.hpp>
@@ -48,8 +48,8 @@ namespace margelo::nitro::test {
     margelo::nitro::test::JHybridGrandchildSpec::CxxPart::registerNatives();
     margelo::nitro::test::JHybridPlatformObjectSpec::CxxPart::registerNatives();
     margelo::nitro::test::JHybridSomeExternalObjectChildSpec::CxxPart::registerNatives();
-    margelo::nitro::test::JHybridTestObjectSwiftKotlinSpec::CxxPart::registerNatives();
     margelo::nitro::test::JCallback_void_double::registerNatives();
+    margelo::nitro::test::JHybridTestObjectSwiftKotlinSpec::CxxPart::registerNatives();
     margelo::nitro::test::JCallback_std__vector_Powertrain__std__vector_Powertrain_::registerNatives();
     margelo::nitro::test::JCallback_void::registerNatives();
     margelo::nitro::test::JCallback_uint64_t_uint64_t::registerNatives();
