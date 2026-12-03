@@ -13,12 +13,16 @@ import type { ProtocolConformance } from '../ProtocolConformance.js'
 import { combineSwiftCppConverters, type SwiftCppConverter } from '../SwiftConverter.js'
 import { getTypeAs } from '../../types/getTypeAs.js'
 
+/** The C++ type that holds the optional: Swift's `swift::Optional` or a plain `std::optional`. */
+export type CxxOptionalStorage = 'swift' | 'std'
+
 export class SwiftOptionalType extends OptionalType implements SwiftType {
   override readonly wrappingType: SwiftType
 
   constructor(
     readonly type: OptionalType,
-    readonly config: NitroConfig = NitroConfig.current
+    readonly config: NitroConfig = NitroConfig.current,
+    readonly cxxStorage: CxxOptionalStorage = 'swift'
   ) {
     const wrappingType = wrapSwiftType(type.wrappingType, config)
     super(wrappingType)
@@ -64,6 +68,23 @@ export class SwiftOptionalType extends OptionalType implements SwiftType {
     // https://github.com/swiftlang/swift/issues/76024
     return false
   }
+  // TODO: Remove once our minimum Xcode includes https://github.com/swiftlang/swift/pull/93321,
+  // which fixes https://github.com/swiftlang/swift/issues/93318.
+  // swift::Optional<T> needs T's Swift metadata, which only an exported -Swift.h declares.
+  // Two modules that export the same imported C++ record T then redefine its traits.
+  get requiresOpaqueCxxBridge(): boolean {
+    return this.wrappingType.requiresOpaqueCxxBridge ?? false
+  }
+
+  /**
+   * The optional that exported Swift functions and structs bridge. C++ holds an optional opaque
+   * bridge value in a std::optional, which needs no Swift metadata, and lends it to Swift by pointer.
+   */
+  getCxxBridgeValueType(): SwiftOptionalType {
+    if (!this.requiresOpaqueCxxBridge || this.cxxStorage === 'std') return this
+    return new SwiftOptionalType(this.type, this.config, 'std')
+  }
+
   get requiresExplicitSwiftTarget(): boolean {
     return this.wrappingType.requiresExplicitSwiftTarget
   }
@@ -90,7 +111,7 @@ export class SwiftOptionalType extends OptionalType implements SwiftType {
           ...options,
           context: 'type-argument',
         })
-        const type = `swift::Optional<${wrapping}>`
+        const type = this.cxxStorage === 'std' ? `std::optional<${wrapping}>` : `swift::Optional<${wrapping}>`
         return options.context === 'parameter' ? `const ${type}&` : type
       }
       default:
@@ -116,7 +137,18 @@ export class SwiftOptionalType extends OptionalType implements SwiftType {
     const imports = this.wrappingType.getRequiredImports(language, context)
     switch (language) {
       case 'c++':
-        imports.push(getSwiftGenericImport('Optional', 'NitroModules/JSIConverter+SwiftOptional.hpp'))
+        switch (this.cxxStorage) {
+          case 'swift':
+            imports.push(getSwiftGenericImport('Optional', 'NitroModules/JSIConverter+SwiftOptional.hpp'))
+            break
+          case 'std':
+            imports.push({
+              language: language,
+              declaration: { header: 'optional', space: 'system' },
+              implementation: { header: 'NitroModules/JSIConverter+Optional.hpp', space: 'system' },
+            })
+            break
+        }
         break
     }
     return imports

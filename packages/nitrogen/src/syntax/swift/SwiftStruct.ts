@@ -10,8 +10,7 @@ import type { SwiftStructType } from './types/SwiftStructType.js'
 import { getImportsCode } from '../getImportCode.js'
 import { getProtocolConformanceImports, getSwiftImports } from './getSwiftImports.js'
 import { SWIFT_RESULT_STORAGE } from './SwiftMethodHelpers.js'
-import { SwiftCxxBorrowedPointerType } from './types/SwiftCxxBorrowedPointerType.js'
-import { SwiftCxxOutPointerType } from './types/SwiftCxxOutPointerType.js'
+import { createCxxBorrowedPointer, createCxxOutPointer } from './SwiftCxxOpaqueBridge.js'
 import { SwiftNamedType } from './types/SwiftNamedType.js'
 
 export function createSwiftStructBridge(swiftType: SwiftStructType): SourceFile[] {
@@ -29,7 +28,7 @@ export function createSwiftStructBridge(swiftType: SwiftStructType): SourceFile[
   // which fixes https://github.com/swiftlang/swift/issues/93318.
   const swiftBridgeProperties = swiftType.properties.map((p) => {
     if (p.requiresOpaqueCxxBridge) {
-      const pointerType = new SwiftCxxBorrowedPointerType(p)
+      const pointerType = createCxxBorrowedPointer(p)
       return new SwiftNamedType(p.name, pointerType)
     }
     return p
@@ -44,7 +43,7 @@ export function createSwiftStructBridge(swiftType: SwiftStructType): SourceFile[
     let swiftGetterReturnType: string
     let swiftGetterBody: string
     if (p.requiresOpaqueCxxBridge) {
-      const returnType = new SwiftCxxOutPointerType(p)
+      const returnType = createCxxOutPointer(p)
       swiftGetterParameters = `
 _ ${SWIFT_RESULT_STORAGE}: ${returnType.getCode('swift', { context: 'parameter' })}
 `.trim()
@@ -216,9 +215,7 @@ function createCppStructInitializer({ type, properties }: CppStructInitializerOp
 auto ${name} = ${indent(value, '')};
 `.trim()
       cppInitializers.push(cppToSwiftStorageCode)
-      return `
-std::addressof(${name})
-`.trim()
+      return createCxxBorrowedPointer(property).address(name)
     }
     return value
   })
@@ -236,7 +233,7 @@ interface CppStructGetterOptions {
 function createCppStructGetter({ property, receiver }: CppStructGetterOptions): string {
   const getterName = capitalizeName(property.escapedName)
   if (property.requiresOpaqueCxxBridge) {
-    const returnType = new SwiftCxxOutPointerType(property)
+    const returnType = createCxxOutPointer(property)
     const cppInitializeCode = `
 ${receiver}.get${getterName}_cxx(${SWIFT_RESULT_STORAGE});
 `.trim()
