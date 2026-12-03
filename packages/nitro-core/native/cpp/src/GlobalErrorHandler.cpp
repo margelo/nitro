@@ -9,6 +9,8 @@
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroLogger.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
+#include <memory>
+#include <mutex>
 #include <string>
 
 namespace margelo::nitro {
@@ -47,7 +49,29 @@ static std::string getErrorMessage(const std::exception_ptr& error) {
 }
 #endif
 
+static std::mutex handlerMutex;
+static std::shared_ptr<const GlobalErrorHandler::Handler> handler;
+
+void GlobalErrorHandler::setHandler(Handler newHandler) {
+  auto next = newHandler == nullptr ? nullptr : std::make_shared<const Handler>(std::move(newHandler));
+  std::lock_guard lock(handlerMutex);
+  handler = std::move(next);
+}
+
 void GlobalErrorHandler::reportError([[maybe_unused]] ErrorSource source, [[maybe_unused]] std::exception_ptr error) noexcept {
+  std::shared_ptr<const Handler> current;
+  {
+    std::lock_guard lock(handlerMutex);
+    current = handler;
+  }
+  if (current != nullptr) {
+    try {
+      (*current)(source, error);
+      return;
+    } catch (...) {
+      // The handler failed. Log the original error below instead.
+    }
+  }
 #ifdef NITRO_DEBUG
   try {
     std::string message = getErrorMessage(error);
