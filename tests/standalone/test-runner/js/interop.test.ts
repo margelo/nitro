@@ -827,6 +827,13 @@ export const cases = {
       await waitFor(() => expect(callback.calls).to.deep.equal([[4]]), CALLBACK_TIMEOUT)
     },
 
+    'constructor arguments initialize inherited callback properties': async () => {
+      const callback = recordCallback()
+      const child = new SomeExternalObjectChild(callback)
+      child.numberCallback(4)
+      await waitFor(() => expect(callback.calls).to.deep.equal([[4]]), CALLBACK_TIMEOUT)
+    },
+
     'pass through APIs that take the base type': () => {
       const child = new SomeExternalObjectChild()
       for (const testObject of [new TestObjectCpp(), new TestObjectSwiftKotlin()]) {

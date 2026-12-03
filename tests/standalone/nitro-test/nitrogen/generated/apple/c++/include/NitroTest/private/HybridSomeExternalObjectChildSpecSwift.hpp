@@ -59,7 +59,7 @@ namespace margelo::nitro::test {
     double getChildValue();
     // Methods
     // Constructor
-    static ::NitroTest::HybridSomeExternalObjectChildSpec_cxx constructor();
+    static ::NitroTest::HybridSomeExternalObjectChildSpec_cxx constructor(const swift::Optional<Callback<void(double)>>& numberCallback);
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {
