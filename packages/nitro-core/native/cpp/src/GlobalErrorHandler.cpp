@@ -49,14 +49,26 @@ static std::string getErrorMessage(const std::exception_ptr& error) {
 }
 #endif
 
-static std::mutex handlerMutex;
-static std::shared_ptr<const GlobalErrorHandler::Handler> handler;
+namespace {
+  // These live for the whole process. Errors can be reported during static destruction, so the handler must
+  // not be destroyed with the other statics while a report could still read it.
+  struct HandlerSlot {
+    std::mutex mutex;
+    std::shared_ptr<const GlobalErrorHandler::Handler> handler;
+  };
+
+  HandlerSlot& handlerSlot() {
+    static auto* slot = new HandlerSlot();
+    return *slot;
+  }
+} // namespace
 
 void GlobalErrorHandler::setHandler(Handler newHandler) {
   auto swapped = newHandler == nullptr ? nullptr : std::make_shared<const Handler>(std::move(newHandler));
+  auto& slot = handlerSlot();
   {
-    std::lock_guard lock(handlerMutex);
-    handler.swap(swapped);
+    std::lock_guard lock(slot.mutex);
+    slot.handler.swap(swapped);
   }
   // `swapped` now holds the old handler. It is destroyed here, after unlocking, because a destructor of
   // something it captured may report an error, which takes the lock again.
@@ -65,8 +77,9 @@ void GlobalErrorHandler::setHandler(Handler newHandler) {
 void GlobalErrorHandler::reportError([[maybe_unused]] ErrorSource source, [[maybe_unused]] std::exception_ptr error) noexcept {
   std::shared_ptr<const Handler> current;
   {
-    std::lock_guard lock(handlerMutex);
-    current = handler;
+    auto& slot = handlerSlot();
+    std::lock_guard lock(slot.mutex);
+    current = slot.handler;
   }
   if (current != nullptr) {
     try {
