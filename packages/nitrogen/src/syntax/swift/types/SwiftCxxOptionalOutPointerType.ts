@@ -35,14 +35,14 @@ if let value = (${value}) {
 }
 `.trim()
       case 'c++':
-        return super.initialize(language, pointer, value)
+        throw new Error('A std::optional out pointer only returns values from Swift to C++.')
     }
   }
 
-  override allocate(language: 'swift' | 'c++', { storage, body, returnType = 'Void' }: AllocateOptions): string {
+  override allocate(language: 'swift' | 'c++', { storage, body }: AllocateOptions): string {
     switch (language) {
       case 'swift':
-        return super.allocate(language, { storage, body, returnType })
+        throw new Error('A std::optional out pointer only returns values from Swift to C++.')
       case 'c++': {
         const pointerType = this.getCode('c++', { context: 'value' })
         return `

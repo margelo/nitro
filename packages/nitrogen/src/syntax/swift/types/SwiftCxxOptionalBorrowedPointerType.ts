@@ -1,5 +1,6 @@
 import type { Language } from '../../../getPlatformSpecs.js'
 import type { GetCodeOptions } from '../../types/Type.js'
+import type { BorrowOptions } from './SwiftBorrowedPointerType.js'
 import { SwiftCxxBorrowedPointerType } from './SwiftCxxBorrowedPointerType.js'
 import type { SwiftOptionalType } from './SwiftOptionalType.js'
 import type { SwiftType } from './SwiftType.js'
@@ -28,7 +29,16 @@ export class SwiftCxxOptionalBorrowedPointerType extends SwiftCxxBorrowedPointer
         return `${pointer}.map { $0.load(as: ${type}.self) }`
       }
       case 'c++':
-        return super.load(language, pointer)
+        throw new Error('A std::optional borrowed pointer only passes values from C++ to Swift.')
+    }
+  }
+
+  override borrow(language: 'swift' | 'c++', options: BorrowOptions): string {
+    switch (language) {
+      case 'swift':
+        throw new Error('A std::optional borrowed pointer only passes values from C++ to Swift.')
+      case 'c++':
+        return super.borrow(language, options)
     }
   }
 
