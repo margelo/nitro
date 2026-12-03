@@ -15,6 +15,7 @@ import { HybridObjectType } from '../types/HybridObjectType.js'
 import { getCppHybridObjectAdapterNames } from './CppHybridObjectAdapterNames.js'
 import { ForeignHybridObjectType } from './ForeignHybridObjectType.js'
 import { wrapSwiftType } from '../swift/wrapSwiftType.js'
+import { getCxxBridgeValueType } from '../swift/SwiftCxxOpaqueBridge.js'
 import { createKotlinConverters, getKotlinConverter } from '../kotlin/KotlinConverter.js'
 
 /**
@@ -174,7 +175,7 @@ export function createCppHybridObjectAdapter(spec: HybridObjectSpec, platform: P
     return method.parameters.map((parameter) => {
       switch (spec.language) {
         case 'swift': {
-          const swiftType = wrapSwiftType(parameter.type, spec.config)
+          const swiftType = getCxxBridgeValueType(wrapSwiftType(parameter.type, spec.config))
           const converter = getSwiftConverter({ cppType: parameter.type, context: 'parameter-type', swiftType: swiftType })
           return `${converter}::toSwift(${parameter.type.escapedName})`
         }
@@ -205,7 +206,7 @@ ${call};
 return ${call};
 `.trim()
       case 'swift': {
-        const swiftType = wrapSwiftType(method.returnType, spec.config)
+        const swiftType = getCxxBridgeValueType(wrapSwiftType(method.returnType, spec.config))
         const converter = getSwiftConverter({ cppType: method.returnType, swiftType: swiftType })
         return `
 auto __result = ${call};

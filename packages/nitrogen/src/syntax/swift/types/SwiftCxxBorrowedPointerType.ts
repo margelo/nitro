@@ -7,6 +7,11 @@ import { SwiftBorrowedPointerType, type BorrowOptions } from './SwiftBorrowedPoi
  * which fixes https://github.com/swiftlang/swift/issues/93318.
  */
 export class SwiftCxxBorrowedPointerType extends SwiftBorrowedPointerType {
+  /** C++ code for the pointer that borrows `value`. */
+  address(value: string): string {
+    return `std::addressof(${value})`
+  }
+
   override load(language: 'swift' | 'c++', pointer: string): string {
     switch (language) {
       case 'swift':
@@ -27,7 +32,7 @@ export class SwiftCxxBorrowedPointerType extends SwiftBorrowedPointerType {
         return `
 ([&](${pointerType} ${pointer}) {
   ${indent(body, '  ')}
-})(std::addressof(${value}));
+})(${this.address(value)});
 `.trim()
       }
     }
@@ -38,7 +43,7 @@ export class SwiftCxxBorrowedPointerType extends SwiftBorrowedPointerType {
     return `
 ([&](${pointerType} ${pointer}) {
   return ${indent(invocation, '  ')};
-})(std::addressof(${value}))
+})(${this.address(value)})
 `.trim()
   }
 }

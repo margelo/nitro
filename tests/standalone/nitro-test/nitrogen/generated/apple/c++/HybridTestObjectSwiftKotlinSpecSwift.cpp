@@ -130,12 +130,16 @@ namespace margelo::nitro::test {
     return _swiftPart.setOptionalEnumPlusOne(optionalEnumPlusOne);
   }
 
-  swift::Optional<Callback<void(double)>> HybridTestObjectSwiftKotlinSpecSwift::getOptionalCallback() {
-    return _swiftPart.getOptionalCallback();
+  std::optional<Callback<void(double)>> HybridTestObjectSwiftKotlinSpecSwift::getOptionalCallback() {
+    return receiveCxxOptional<Callback<void(double)>>([&](void* __outResult) {
+      _swiftPart.getOptionalCallback(__outResult);
+    });
   }
 
-  void HybridTestObjectSwiftKotlinSpecSwift::setOptionalCallback(const swift::Optional<Callback<void(double)>>& optionalCallback) {
-    return _swiftPart.setOptionalCallback(optionalCallback);
+  void HybridTestObjectSwiftKotlinSpecSwift::setOptionalCallback(const std::optional<Callback<void(double)>>& optionalCallback) {
+    return ([&](const void* optionalCallback) {
+      return _swiftPart.setOptionalCallback(optionalCallback);
+    })(optionalCallback.has_value() ? std::addressof(*optionalCallback) : nullptr);
   }
 
   bool HybridTestObjectSwiftKotlinSpecSwift::getHasBoolean() {
@@ -1043,8 +1047,12 @@ namespace margelo::nitro::test {
     return std::move(__result.value());
   }
 
-  void HybridTestObjectSwiftKotlinSpecSwift::twoOptionalCallbacks(double value, const swift::Optional<Callback<void(double)>>& first, const swift::Optional<Callback<void(const swift::String&)>>& second) {
-    auto __result = _swiftPart.twoOptionalCallbacks(value, first, second);
+  void HybridTestObjectSwiftKotlinSpecSwift::twoOptionalCallbacks(double value, const std::optional<Callback<void(double)>>& first, const std::optional<Callback<void(const swift::String&)>>& second) {
+    auto __result = ([&](const void* first) {
+      return ([&](const void* second) {
+        return _swiftPart.twoOptionalCallbacks(value, first, second);
+      })(second.has_value() ? std::addressof(*second) : nullptr);
+    })(first.has_value() ? std::addressof(*first) : nullptr);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }

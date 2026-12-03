@@ -7,6 +7,7 @@ import { indent } from '../../utils.js'
 import { getSwiftImports } from './getSwiftImports.js'
 import { wrapSwiftType } from './wrapSwiftType.js'
 import { SwiftBorrowedPointerType } from './types/SwiftBorrowedPointerType.js'
+import { createCxxBorrowedPointer, createCxxOutPointer, getCxxBridgeValueType } from './SwiftCxxOpaqueBridge.js'
 import { SwiftCxxBorrowedPointerType } from './types/SwiftCxxBorrowedPointerType.js'
 import { SwiftCxxOutPointerType } from './types/SwiftCxxOutPointerType.js'
 import { SwiftOutPointerType } from './types/SwiftOutPointerType.js'
@@ -67,12 +68,12 @@ export interface SwiftMethodInfo {
 }
 
 export function prepareSwiftMethod(nativeMethod: Method, isThrowing: boolean, config: NitroConfig = NitroConfig.current): SwiftMethodInfo {
-  const returnType = wrapSwiftType(nativeMethod.returnType, config)
+  const returnType = getCxxBridgeValueType(wrapSwiftType(nativeMethod.returnType, config))
   const parameters = nativeMethod.parameters.map((parameter) => {
-    const swiftType = wrapSwiftType(parameter.type, config)
+    const swiftType = getCxxBridgeValueType(wrapSwiftType(parameter.type, config))
     let exportedType: SwiftType
     if (swiftType.requiresOpaqueCxxBridge) {
-      exportedType = new SwiftCxxBorrowedPointerType(swiftType)
+      exportedType = createCxxBorrowedPointer(swiftType)
     } else {
       exportedType = swiftType
     }
@@ -85,7 +86,7 @@ export function prepareSwiftMethod(nativeMethod: Method, isThrowing: boolean, co
   })
   let exportedReturnType: SwiftType
   if (returnType.requiresOpaqueCxxBridge) {
-    exportedReturnType = new SwiftCxxOutPointerType(returnType)
+    exportedReturnType = createCxxOutPointer(returnType)
   } else if (isThrowing && returnType.isReferenceType) {
     // A throwing class result crosses the boundary as an owned opaque pointer.
     exportedReturnType = new SwiftRetainedPointerType(returnType)

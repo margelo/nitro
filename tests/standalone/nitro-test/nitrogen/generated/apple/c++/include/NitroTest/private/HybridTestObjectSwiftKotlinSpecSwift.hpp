@@ -84,8 +84,8 @@ namespace margelo::nitro::test {
     void setOptionalOldEnum(const swift::Optional<::NitroTest::OldEnum>& optionalOldEnum);
     swift::Optional<::NitroTest::TruckPowertrain> getOptionalEnumPlusOne();
     void setOptionalEnumPlusOne(const swift::Optional<::NitroTest::TruckPowertrain>& optionalEnumPlusOne);
-    swift::Optional<Callback<void(double)>> getOptionalCallback();
-    void setOptionalCallback(const swift::Optional<Callback<void(double)>>& optionalCallback);
+    std::optional<Callback<void(double)>> getOptionalCallback();
+    void setOptionalCallback(const std::optional<Callback<void(double)>>& optionalCallback);
     bool getHasBoolean();
     bool getIsBoolean();
     bool getHasBooleanWritable();
@@ -186,7 +186,7 @@ namespace margelo::nitro::test {
     Promise<double> callbackAsyncPromise(const Callback<Promise<double>()>& callback);
     Promise<ArrayBuffer> callbackAsyncPromiseBuffer(const Callback<Promise<ArrayBuffer>()>& callback);
     Callback<void(double)> getComplexCallback();
-    void twoOptionalCallbacks(double value, const swift::Optional<Callback<void(double)>>& first, const swift::Optional<Callback<void(const swift::String&)>>& second);
+    void twoOptionalCallbacks(double value, const std::optional<Callback<void(double)>>& first, const std::optional<Callback<void(const swift::String&)>>& second);
     void errorCallback(const Callback<void(const std::exception_ptr&)>& onError);
     Callback<void(double)> createNativeCallback(const Callback<void(double)>& wrappingJsCallback);
     Promise<double> getValueFromJSCallbackAndWait(const Callback<double()>& getValue);
