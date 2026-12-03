@@ -224,6 +224,10 @@ namespace margelo::nitro::test::swift_bridge {
   std__shared_ptr_margelo__nitro__test__HybridSomeExternalObjectChildSpec_ create_std__shared_ptr_margelo__nitro__test__HybridSomeExternalObjectChildSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__test__HybridSomeExternalObjectChildSpec_(const std::shared_ptr<HybridObject>& value);
   std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpecSwift> upcast_SomeExternalObjectChild_to_SomeExternalObject(const std__shared_ptr_margelo__nitro__test__HybridSomeExternalObjectChildSpec_& value);
+  using Promise_void = Promise<void>;
+  using Callback_void_double = Callback<void(double)>;
+  Result<void, margelo::nitro::test::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept;
+  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::test::swift_bridge::ResultTag>(double param0)> closure);
   using std__shared_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_ = std::shared_ptr<margelo::nitro::test::HybridTestObjectSwiftKotlinSpecSwift>;
   using std__weak_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_ = std::weak_ptr<margelo::nitro::test::HybridTestObjectSwiftKotlinSpecSwift>;
   inline std__weak_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_ weakify_std__shared_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_(const std__shared_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_& value) {
@@ -231,10 +235,6 @@ namespace margelo::nitro::test::swift_bridge {
   }
   std__shared_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_ create_std__shared_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_(void* NON_NULL pointer);
   void* NON_NULL get_std__shared_ptr_margelo__nitro__test__HybridTestObjectSwiftKotlinSpec_(const std::shared_ptr<HybridObject>& value);
-  using Promise_void = Promise<void>;
-  using Callback_void_double = Callback<void(double)>;
-  Result<void, margelo::nitro::test::swift_bridge::ResultTag> callSync_Callback_void_double(const Callback_void_double& callback, double param0) noexcept;
-  Callback_void_double create_Callback_void_double(std::function<Result<void, margelo::nitro::test::swift_bridge::ResultTag>(double param0)> closure);
   using Promise___NitroTest__SwiftContainer_swift__Array___NitroTest__Powertrain_ = Promise<::NitroTest::SwiftContainer_swift__Array___NitroTest__Powertrain_>;
   Promise___NitroTest__SwiftContainer_swift__Array___NitroTest__Powertrain_ create_Promise___NitroTest__SwiftContainer_swift__Array___NitroTest__Powertrain_();
   void reject_Promise___NitroTest__SwiftContainer_swift__Array___NitroTest__Powertrain_(const Promise___NitroTest__SwiftContainer_swift__Array___NitroTest__Powertrain_& promise, std::exception_ptr error);

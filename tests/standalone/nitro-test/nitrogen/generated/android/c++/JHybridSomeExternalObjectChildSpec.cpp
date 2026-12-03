@@ -8,6 +8,10 @@
 #include <NitroTest/private/JHybridSomeExternalObjectChildSpec.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroTest/private/JCallback_void_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 
@@ -15,9 +19,9 @@ namespace margelo::nitro::test {
 
   JHybridSomeExternalObjectChildSpec::~JHybridSomeExternalObjectChildSpec() = default;
 
-  std::shared_ptr<JHybridSomeExternalObjectChildSpec> JHybridSomeExternalObjectChildSpec::constructor() {
-    static const auto __method = JHybridSomeExternalObjectChildSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridSomeExternalObjectChildSpecJavaPart>()>("constructor_cxx");
-    auto __result = __method(JHybridSomeExternalObjectChildSpec::JavaPart::javaClassStatic());
+  std::shared_ptr<JHybridSomeExternalObjectChildSpec> JHybridSomeExternalObjectChildSpec::constructor(const jni::local_ref<JOptional<JCallback<margelo::nitro::test::JCallback_void_double::JavaPart>>>& numberCallback) {
+    static const auto __method = JHybridSomeExternalObjectChildSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridSomeExternalObjectChildSpecJavaPart>(jni::alias_ref<JOptional<JCallback<margelo::nitro::test::JCallback_void_double::JavaPart>>> /* numberCallback */)>("constructor_cxx");
+    auto __result = __method(JHybridSomeExternalObjectChildSpec::JavaPart::javaClassStatic(), numberCallback);
     return JNIConverter<std::shared_ptr<JHybridSomeExternalObjectChildSpec>, jni::local_ref<JHybridSomeExternalObjectChildSpecJavaPart>>::fromJNI(__result);
   }
 
