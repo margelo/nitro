@@ -179,14 +179,20 @@ export async function github(endpoint, { method = 'GET', body, allowNotFound = f
   return output.trim() ? JSON.parse(output) : null
 }
 
+async function* listReleases(repo, request) {
+  for (let page = 1; ; page++) {
+    const releases = await request(`repos/${repo}/releases?per_page=100&page=${page}`)
+    yield* releases
+    if (releases.length < 100) break
+  }
+}
+
 export async function getRelease(repo, tag, { request = github, manifestName = 'nitro-release.json' } = {}) {
   // The tag endpoint excludes drafts. Scan every page so an empty duplicate
   // cannot hide an older release containing the saved checkpoint.
   const matches = []
-  for (let page = 1; ; page++) {
-    const releases = await request(`repos/${repo}/releases?per_page=100&page=${page}`)
-    matches.push(...releases.filter((release) => release.tag_name === tag))
-    if (releases.length < 100) break
+  for await (const release of listReleases(repo, request)) {
+    if (release.tag_name === tag) matches.push(release)
   }
   const checkpoints = matches.filter((release) => release.assets.some((asset) => asset.name === manifestName))
   if (checkpoints.length === 1) return checkpoints[0]
@@ -337,6 +343,48 @@ export async function publishPackages(manifest, directory, { lookup = registryPa
   }
 }
 
+export async function releaseNotes(manifest, request = github) {
+  const nightly = nightlyNpmTag(manifest.version)
+  if (!nightly && parseVersion(manifest.version).prerelease.length) return { generate_release_notes: true }
+  try {
+    let stable
+    let previous
+    for await (const release of listReleases(manifest.repository, request)) {
+      if (release.draft || !release.published_at) continue
+      let version
+      try {
+        version = versionFromTag(release.tag_name)
+      } catch {
+        continue
+      }
+      if (compareVersions(version, manifest.version) >= 0) continue
+      if (!release.prerelease && !parseVersion(version).prerelease.length) {
+        if (!stable || compareVersions(version, stable) > 0) stable = version
+      } else if (nightly && nightlyNpmTag(version) === nightly) {
+        if (!previous || compareVersions(version, previous) > 0) previous = version
+      }
+    }
+    previous ??= stable
+    if (!previous) return { generate_release_notes: true }
+    const notes = await request(`repos/${manifest.repository}/releases/generate-notes`, {
+      method: 'POST',
+      body: {
+        tag_name: manifest.tag,
+        previous_tag_name: `v${previous}`,
+      },
+    })
+    let body = notes.body
+    if (nightly && stable) {
+      body += `\n\n[Changes since latest stable (v${stable})](https://github.com/${manifest.repository}/compare/v${stable}...${manifest.tag})`
+    }
+    return { body }
+  } catch (error) {
+    // Optional changelog selection must not prevent package publication.
+    console.warn(`Using GitHub's default release notes: ${error.message}`)
+    return { generate_release_notes: true }
+  }
+}
+
 export async function saveDraft(
   manifest,
   directory,
@@ -360,7 +408,7 @@ export async function saveDraft(
         name: manifest.tag,
         draft: true,
         prerelease: !!parseVersion(manifest.version).prerelease.length,
-        generate_release_notes: true,
+        ...(await releaseNotes(manifest, request)),
         make_latest: 'false',
       },
     })

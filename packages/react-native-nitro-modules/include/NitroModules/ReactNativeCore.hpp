@@ -1,13 +1,7 @@
 #pragma once
 
 // React Native 0.89+ (RN_STRICT_API) rejects direct includes of headers that have
-// an umbrella, and makes <cxxreact/ReactNativeVersion.h> private.
-#if __has_include(<React/Utils.h>)
-#include <React/Utils.h>
-#else
-#include <cxxreact/ReactNativeVersion.h>
-#endif
-
+// an umbrella.
 #if __has_include(<React/RendererCore.h>)
 #include <React/RendererCore.h>
 #else

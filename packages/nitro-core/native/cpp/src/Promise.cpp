@@ -6,6 +6,7 @@
 //
 
 #include <NitroModules/Promise.hpp>
+#include <NitroModules/RuntimeError.hpp>
 
 namespace margelo::nitro {
 
@@ -32,7 +33,7 @@ Promise<void> Promise<void>::awaitFuture(std::future<void>&& future) {
 Promise<void>::State::~State() {
   if (!isResolved && !error) {
     Logger::log(LogLevel::Warning, "Promise", "Promise<void> was destroyed while it's still pending - it's now dangling!");
-    error = std::make_exception_ptr(std::runtime_error("Timeouted! Promise<void> was destroyed in native."));
+    error = makeException("Timeouted! Promise<void> was destroyed in native.");
     for (const auto& listener : onRejectedListeners) {
       listener(error);
     }

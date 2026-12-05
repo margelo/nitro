@@ -9,6 +9,7 @@
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/ReactNativeCore.hpp>
+#include <NitroModules/detail/CountTrailingOptionals.hpp>
 #include <jsi/jsi.h>
 
 #include <memory>
@@ -89,6 +90,14 @@ public:
       }
 
       auto [runtime, value] = static_cast<std::pair<jsi::Runtime*, jsi::Value>>(*rawValue);
+
+      if constexpr (detail::is_optional<T>::value && JSITypeCheckable<T>) {
+        // Fabric sends null for removed props. Preserve null when the prop accepts it as data.
+        // TODO: Remove when React Native supports resetValue: https://github.com/react/react-native/issues/59884
+        if (value.isNull() && !JSIConverter<T>::canConvert(*runtime, value)) {
+          value = jsi::Value::undefined();
+        }
+      }
 
       if (previousProp.equals(*runtime, value)) {
         // jsi::Value hasn't changed - no need to convert it again!
