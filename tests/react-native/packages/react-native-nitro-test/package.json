@@ -57,9 +57,9 @@
     "clean": "rm -rf android/build node_modules/**/android/build lib"
   },
   "devDependencies": {
-    "@types/react": "^19.3.0",
+    "@types/react": "^19.3.3",
     "nitrogen": "1.0.0-alpha.0",
-    "react": "19.3.0",
+    "react": "19.3.1",
     "react-native": "0.88.0",
     "react-native-nitro-modules": "1.0.0-alpha.0"
   },
