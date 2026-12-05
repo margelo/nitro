@@ -75,7 +75,7 @@
   "devDependencies": {
     "@types/react": "^19.3.0",
     "react": "19.3.0",
-    "react-native": "0.88.0",
+    "react-native": "0.88.1",
     "react-native-builder-bob": "^0.41.0",
     "react-native-worklets": "^0.13.0"
   },
