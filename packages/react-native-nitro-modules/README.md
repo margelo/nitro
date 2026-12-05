@@ -8,52 +8,72 @@
 
 <br />
 
-**react-native-nitro-modules** is the core React Native Nitro package for building fast, type-safe native modules with statically compiled JSI bindings.
+**react-native-nitro-modules** is the core React Native Nitro package for building fast, type-safe native modules with statically compiled
+JSI bindings.
 
 It uses JSI to generate C++ templates that can bridge virtually any JS type to a C++ type with minimal overhead.
 
 ## Installation
 
+Nitro V1 requires React Native 0.88 or newer with the New Architecture. iOS builds use Swift Package Manager and require Swift 6.4 or newer.
+
 ### Inside an app
 
-Install [react-native-nitro-modules](https://npmjs.org/react-native-nitro-modules) as a `dependency` in your react-native app:
+Install the alpha package as a dependency in your React Native app:
+
 ```sh
-npm i react-native-nitro-modules
-cd ios && pod install
+npm i react-native-nitro-modules@alpha
 ```
 
-The package re-exports the shared `nitro-core` API and installs it into the React Native runtime.
+For iOS, run `npx react-native spm` from the app directory, then open the app's `.xcodeproj` in Xcode. If the project already uses
+CocoaPods, convert it with `npx react-native spm add --deintegrate` first. That conversion requires CocoaPods to remove its existing
+integration. Subsequent builds use SwiftPM.
+
+The package re-exports the shared `nitro-core` API and installs it into the React Native runtime through React Native's JSI bindings hooks.
 
 ### Inside a nitro module library
 
-If you are building a nitro module yourself, add [react-native-nitro-modules](https://npmjs.org/react-native-nitro-modules) as a `peerDependency` into your library's `package.json`:
+If you are building a Nitro module, declare `nitro-core` and `react-native-nitro-modules` as optional peer dependencies in your library's
+`package.json`:
 
 ```json
 {
-  ...
   "peerDependencies": {
-    ...
+    "nitro-core": "*",
     "react-native-nitro-modules": "*"
   },
+  "peerDependenciesMeta": {
+    "nitro-core": {
+      "optional": true
+    },
+    "react-native-nitro-modules": {
+      "optional": true
+    }
+  }
 }
 ```
+
+Also install both packages and Nitrogen as dev dependencies, keeping them on the same Nitro release version. The
+[library setup guide](../../docs/docs/getting-started/how-to-build-a-nitro-module.md#11-install-nitro-and-nitrogen) explains the optional
+peer configuration.
 
 Then install `react-native-nitro-modules` as a normal `dependency` in your library's `example/` app as seen above.
 
 ## Usage
 
-**react-native-nitro-modules** can either be used with-, or without nitrogen, or mixed (some objects are automatically generated, some manually).
+**react-native-nitro-modules** can either be used with-, or without nitrogen, or mixed (some objects are automatically generated, some
+manually).
 
 ### With Nitrogen
 
-When using Nitrogen, all the bindings are automatically generated. You only need to implement C++, Swift or Kotlin interfaces inside your codebase.
+Nitrogen generates the bindings and native specs. Implement the generated C++ abstract class, Swift protocol/base-class composition, or
+Kotlin abstract class in your codebase.
 
 ### Without Nitrogen
 
 All C++ bindings are bridged to JS using "Hybrid Objects".
 
-A Hybrid Object can have both methods and properties (get and set).
-Create a C++ Hybrid Object by inheriting from `HybridObject`:
+A Hybrid Object can have both methods and properties (get and set). Create a C++ Hybrid Object by inheriting from `HybridObject`:
 
 ```cpp
 #include <NitroModules/HybridObject.hpp>
@@ -62,7 +82,11 @@ using namespace margelo::nitro;
 
 class MyHybridObject: public HybridObject {
 public:
-  explicit MyHybridObject(): HybridObject(TAG) {}
+  struct Class {
+    using Base = HybridObject::Class;
+    static constexpr const char* name = "MyHybrid";
+    static const std::shared_ptr<const HybridClass>& get();
+  };
 
 public:
   // Property (get)
@@ -73,39 +97,39 @@ public:
   double add(double left, double right) { return left + right; }
 
 public:
-  void loadHybridMethods() override {
-    // Call base method to make sure we properly inherit `toString()` and `equals()`
-    HybridObject::loadHybridMethods();
-    // Register all methods that need to be exposed to JS
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("number", &MyHybridObject::getNumber);
-      prototype.registerHybridSetter("number", &MyHybridObject::setNumber);
-      prototype.registerHybridMethod("add", &MyHybridObject::add);
-    });
+  const std::shared_ptr<const HybridClass>& getHybridClass() override {
+    return Class::get();
   }
-
-private:
-  static constexpr auto TAG = "MyHybrid";
 };
-```
 
-The `MyHybridObject` can then be registered in the [`HybridObjectRegistry`](https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/registry/HybridObjectRegistry.hpp) at app startup:
-
-```cpp
-#include <NitroModules/HybridObjectRegistry.hpp>
-
-// Call this at app startup to register the HybridObjects
-void load() {
-  HybridObjectRegistry::registerHybridObjectConstructor(
-    "MyHybrid",
-    []() -> std::shared_ptr<HybridObject> {
+const std::shared_ptr<const HybridClass>& MyHybridObject::Class::get() {
+  static const auto clazz = HybridClass::create<Class>([](HybridClass& clazz) {
+    clazz.registerHybridConstructor(+[]() {
       return std::make_shared<MyHybridObject>();
-    }
-  );
+    });
+    clazz.registerHybridProperty("number", &MyHybridObject::getNumber, &MyHybridObject::setNumber);
+    clazz.registerHybridMethod("add", &MyHybridObject::add);
+  });
+  return clazz;
 }
 ```
 
-Inside your `MyHybridObject`, you can use standard C++ types which will automatically be converted to JS using Nitro's [`JSIConverter<T>`](https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/jsi/JSIConverter.hpp) interface.
+The `MyHybridObject` can then be registered in the
+[`HybridClassRegistry`](https://github.com/margelo/nitro/blob/v1/packages/nitro-core/native/cpp/include/NitroModules/HybridClassRegistry.hpp)
+at app startup:
+
+```cpp
+#include <NitroModules/HybridClassRegistry.hpp>
+
+// Register the class before JavaScript looks it up.
+void load() {
+  HybridClassRegistry::registerHybridClass("MyHybrid", MyHybridObject::Class::get());
+}
+```
+
+Inside your `MyHybridObject`, you can use standard C++ types which will automatically be converted to JS using Nitro's
+[`JSIConverter<T>`](https://github.com/margelo/nitro/blob/v1/packages/nitro-core/native/cpp/include/NitroModules/JSIConverter.hpp)
+interface.
 
 The following C++ / JS types are supported out of the box:
 
@@ -191,7 +215,7 @@ The following C++ / JS types are supported out of the box:
   </tr>
   <tr>
     <td><code>(T...) =&gt; R</code></td>
-    <td><code>std::function&lt;std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/Promise.hpp">Promise&lt;R&gt;</a>&gt; (T...)&gt;</code></td>
+    <td><code>std::function&lt;std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/Promise.hpp">Promise&lt;R&gt;</a>&gt; (T...)&gt;</code></td>
     <td><code>(T...) -&gt; <a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/Promise.swift">Promise&lt;T&gt;</a></code></td>
     <td><code>(T...) -&gt; <a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/Promise.kt">Promise&lt;T&gt;</a></code></td>
   </tr>
@@ -209,7 +233,7 @@ The following C++ / JS types are supported out of the box:
   </tr>
   <tr>
     <td><code>Promise&lt;T&gt;</code></td>
-    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/Promise.hpp">Promise&lt;T&gt;</a>&gt;</code></td>
+    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/Promise.hpp">Promise&lt;T&gt;</a>&gt;</code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/Promise.swift">Promise&lt;T&gt;</a></code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/Promise.kt">Promise&lt;T&gt;</a></code></td>
   </tr>
@@ -221,19 +245,13 @@ The following C++ / JS types are supported out of the box:
   </tr>
   <tr>
     <td><code>ArrayBuffer</code></td>
-    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/ArrayBuffer.hpp">ArrayBuffer</a>&gt;</code></td>
+    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/ArrayBuffer.hpp">ArrayBuffer</a>&gt;</code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/ArrayBuffer.swift">ArrayBuffer</a></code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/ArrayBuffer.kt">ArrayBuffer</a></code></td>
   </tr>
   <tr>
-    <td><code>Date</code></td>
-    <td><code>std::chrono::system_clock::time_point</code></td>
-    <td><code>Date</code></td>
-    <td><code>java.time.Instant</code></td>
-  </tr>
-  <tr>
     <td>..any <code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/js/src/HybridObject.ts">HybridObject</a></code></td>
-    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/HybridObject.hpp">HybridObject</a>&gt;</code></td>
+    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/HybridObject.hpp">HybridObject</a>&gt;</code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/HybridObject.swift">HybridObject</a></code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/HybridObject.kt">HybridObject</a></code></td>
   </tr>
@@ -256,7 +274,6 @@ The following C++ / JS types are supported out of the box:
     <td><code>enum T</code></td>
   </tr>
 </table>
-
 
 Since the `JSIConverter<T>` is just a template, you can extend it with any other custom types by overloading the interface.
 
@@ -297,6 +314,8 @@ enum MyEnum {
 const value = myHybridObject.getEnumValue() // <-- typed as `MyEnum` instead of `number`
 ```
 
-Make sure to always include the header that defines the `JSIConverter<MyEnum>` overload inside the `MyHybridObject` file, as this is where the `JSIConverter<T>` overloads are accessed from.
+Make sure to always include the header that defines the `JSIConverter<MyEnum>` overload inside the `MyHybridObject` file, as this is where
+the `JSIConverter<T>` overloads are accessed from.
 
-[**Nitrogen**](https://github.com/margelo/nitro/tree/main/packages/nitrogen) can automatically generate such `JSIConverter<T>` extensions for enums, TypeScript unions, and even structs/objects - so it is generally recommended to use nitrogen.
+[**Nitrogen**](https://github.com/margelo/nitro/tree/main/packages/nitrogen) can automatically generate such `JSIConverter<T>` extensions
+for enums, TypeScript unions, and even structs/objects - so it is generally recommended to use nitrogen.

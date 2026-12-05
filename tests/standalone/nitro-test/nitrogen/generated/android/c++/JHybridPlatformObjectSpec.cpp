@@ -5,15 +5,39 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridPlatformObjectSpec.hpp"
-
-
-
-#include <string>
+#include <NitroTest/private/JHybridPlatformObjectSpec.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroTest/private/JHybridBaseSpec.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroTest/private/JHybridChildSpec.hpp>
+#include <NitroTestExternal/private/JHybridSomeExternalObjectSpec.hpp>
+#include <memory>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridPlatformObjectSpec> JHybridPlatformObjectSpec::JavaPart::getJHybridPlatformObjectSpec() {
+  JHybridPlatformObjectSpec::~JHybridPlatformObjectSpec() = default;
+
+  std::shared_ptr<JHybridPlatformObjectSpec> JHybridPlatformObjectSpec::constructor() {
+    static const auto __method = JHybridPlatformObjectSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridPlatformObjectSpecJavaPart>()>("constructor_cxx");
+    auto __result = __method(JHybridPlatformObjectSpec::JavaPart::javaClassStatic());
+    return JNIConverter<std::shared_ptr<JHybridPlatformObjectSpec>, jni::local_ref<JHybridPlatformObjectSpecJavaPart>>::fromJNI(__result);
+  }
+
+  const std::shared_ptr<const HybridClass>& JHybridPlatformObjectSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridMethod("getOSVersion", &JHybridPlatformObjectSpec::getOSVersion);
+      clazz.registerHybridMethod("createBase", &JHybridPlatformObjectSpec::createBase);
+      clazz.registerHybridMethod("createChild", &JHybridPlatformObjectSpec::createChild);
+      clazz.registerHybridMethod("createAlternativeBase", &JHybridPlatformObjectSpec::createAlternativeBase);
+      clazz.registerHybridMethod("createInternalObject", &JHybridPlatformObjectSpec::createInternalObject);
+      clazz.registerHybridConstructor(&JHybridPlatformObjectSpec::constructor);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridPlatformObjectSpec> JHybridPlatformObjectSpecJavaPart::getJHybridPlatformObjectSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridPlatformObjectSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -26,7 +50,13 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridPlatformObjectSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridPlatformObjectSpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridPlatformObjectSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridPlatformObjectSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridPlatformObjectSpec::JavaPart!");
@@ -41,13 +71,33 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  
+
 
   // Methods
-  std::string JHybridPlatformObjectSpec::getOSVersion() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>()>("getOSVersion");
-    auto __result = method(_javaPart);
-    return __result->toStdString();
+  jni::local_ref<jni::JString> JHybridPlatformObjectSpec::getOSVersion() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>()>("getOSVersion");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JHybridBaseSpecJavaPart> JHybridPlatformObjectSpec::createBase() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHybridBaseSpecJavaPart>()>("createBase");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JHybridChildSpecJavaPart> JHybridPlatformObjectSpec::createChild() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHybridChildSpecJavaPart>()>("createChild");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JHybridBaseSpecJavaPart> JHybridPlatformObjectSpec::createAlternativeBase() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHybridBaseSpecJavaPart>()>("createAlternativeBase");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<margelo::nitro::test::external::JHybridSomeExternalObjectSpecJavaPart> JHybridPlatformObjectSpec::createInternalObject() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<margelo::nitro::test::external::JHybridSomeExternalObjectSpecJavaPart>()>("createInternalObject");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
 
 } // namespace margelo::nitro::test

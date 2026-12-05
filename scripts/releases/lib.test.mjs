@@ -1,12 +1,5 @@
 import assert from 'node:assert/strict'
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  symlinkSync,
-  writeFileSync,
-} from 'node:fs'
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { test } from 'node:test'
@@ -38,16 +31,8 @@ test('publication requires CI for the resolved release commit', () => {
   const releaseCommit = 'a'.repeat(40)
   const newerMainCommit = 'b'.repeat(40)
   assert.doesNotThrow(() => assertValidatedCommit(releaseCommit, releaseCommit))
-  for (const validated of [
-    undefined,
-    '',
-    releaseCommit.slice(0, 12),
-    newerMainCommit,
-  ]) {
-    assert.throws(
-      () => assertValidatedCommit(releaseCommit, validated),
-      /Required CI has not validated release commit/
-    )
+  for (const validated of [undefined, '', releaseCommit.slice(0, 12), newerMainCommit]) {
+    assert.throws(() => assertValidatedCommit(releaseCommit, validated), /Required CI has not validated release commit/)
   }
 })
 
@@ -85,18 +70,9 @@ function installedCoreFixture(t) {
     mkdirSync(path.dirname(file), { recursive: true })
     writeFileSync(file, 'fixture\n')
   }
-  writeFileSync(
-    path.join(directory, 'package.json'),
-    JSON.stringify({ name: 'nitro-core', version: '0.37.2-beta.1' })
-  )
-  writeFileSync(
-    path.join(directory, 'native/cpp/utils/NitroDefines.hpp'),
-    '#define NITRO_VERSION "0.37.2-beta.1"\n'
-  )
-  writeFileSync(
-    path.join(directory, 'js/src/version.ts'),
-    "export const version = '0.37.2-beta.1'\n"
-  )
+  writeFileSync(path.join(directory, 'package.json'), JSON.stringify({ name: 'nitro-core', version: '0.37.2-beta.1' }))
+  writeFileSync(path.join(directory, 'native/cpp/include/NitroModules/NitroDefines.hpp'), '#define NITRO_VERSION "0.37.2-beta.1"\n')
+  writeFileSync(path.join(directory, 'js/src/version.ts'), "export const version = '0.37.2-beta.1'\n")
   return directory
 }
 
@@ -112,19 +88,13 @@ test('packed core rejects missing native sources', (t) => {
 
 test('packed core rejects a JS/native version mismatch', (t) => {
   const directory = installedCoreFixture(t)
-  writeFileSync(
-    path.join(directory, 'native/cpp/utils/NitroDefines.hpp'),
-    '#define NITRO_VERSION "0.37.1"\n'
-  )
+  writeFileSync(path.join(directory, 'native/cpp/include/NitroModules/NitroDefines.hpp'), '#define NITRO_VERSION "0.37.1"\n')
   assert.throws(() => verifyCorePackage(directory), /Native version/)
 })
 
 test('packed core rejects linked implementation sources and build caches', (t) => {
   const directory = installedCoreFixture(t)
-  symlinkSync(
-    path.join(directory, 'js/src/index.ts'),
-    path.join(directory, 'js/src/linked.ts')
-  )
+  symlinkSync(path.join(directory, 'js/src/index.ts'), path.join(directory, 'js/src/linked.ts'))
   assert.throws(() => verifyCorePackage(directory), /symlink/)
   rmSync(path.join(directory, 'js/src/linked.ts'))
   mkdirSync(path.join(directory, 'native/android/.gradle'))
@@ -145,10 +115,7 @@ function releaseFixture(t, { version = '0.37.2', npmTag = 'latest' } = {}) {
     packages: releasePackages.map((name) => {
       const filename = `${name}-${version}.tgz`
       // The release helpers hash these bytes; package inspection is tested by CI.
-      writeFileSync(
-        path.join(directory, filename),
-        gzipSync(JSON.stringify({ name, version }))
-      )
+      writeFileSync(path.join(directory, filename), gzipSync(JSON.stringify({ name, version })))
       return {
         name,
         version,
@@ -170,30 +137,18 @@ function registryFixture(manifest) {
     version: pkg.version,
     dist: { integrity: pkg.integrity },
   })
-  const lookup = async (name, version) =>
-    versions.get(key(name, version)) ?? tags.get(key(name, version)) ?? null
+  const lookup = async (name, version) => versions.get(key(name, version)) ?? tags.get(key(name, version)) ?? null
   const execute = (command, args) => {
     assert.equal(command, 'npm')
     assert.equal(args[0], 'publish')
-    const pkg = manifest.packages.find(
-      (entry) => entry.filename === path.basename(args[1])
-    )
+    const pkg = manifest.packages.find((entry) => entry.filename === path.basename(args[1]))
     assert.ok(pkg, 'only a recorded tarball may be published')
     const npmTag = args[3]
     assert.ok(
-      npmTag === manifest.npmTag ||
-        (isNightly(manifest.version) &&
-          npmTag === `nightly-${manifest.commit.slice(0, 12)}`),
+      npmTag === manifest.npmTag || (isNightly(manifest.version) && npmTag === `nightly-${manifest.commit.slice(0, 12)}`),
       'publish must use the selected channel or the older nightly fallback'
     )
-    assert.deepEqual(args.slice(2), [
-      '--tag',
-      npmTag,
-      '--access',
-      'public',
-      '--provenance',
-      '--ignore-scripts',
-    ])
+    assert.deepEqual(args.slice(2), ['--tag', npmTag, '--access', 'public', '--provenance', '--ignore-scripts'])
     publishes.push(pkg.name)
     publicationTags.push({ name: pkg.name, npmTag })
     versions.set(key(pkg.name, pkg.version), record(pkg))
@@ -216,22 +171,10 @@ test('nightly versions are deterministic for a source commit and workflow run', 
   const version = nightlyVersion('0.37.1', 42, source)
   assert.equal(version, '0.37.2-nightly.42.gabcdef012345')
   assert.equal(nightlyVersion('0.37.1', '42', source), version)
-  assert.equal(
-    nightlyVersion('0.38.0-beta.1', 42, source),
-    '0.38.0-nightly.42.gabcdef012345'
-  )
-  assert.equal(
-    nightlyVersion('1.0.0-rc.2', 42, source),
-    '1.0.0-nightly.42.gabcdef012345'
-  )
-  assert.equal(
-    nightlyVersion('0.37.1', 42, '001234567890' + 'a'.repeat(28)),
-    '0.37.2-nightly.42.g001234567890'
-  )
-  assert.equal(
-    compareVersions(nightlyVersion('0.37.1', 43, source), version),
-    1
-  )
+  assert.equal(nightlyVersion('0.38.0-beta.1', 42, source), '0.38.0-nightly.42.gabcdef012345')
+  assert.equal(nightlyVersion('1.0.0-rc.2', 42, source), '1.0.0-nightly.42.gabcdef012345')
+  assert.equal(nightlyVersion('0.37.1', 42, '001234567890' + 'a'.repeat(28)), '0.37.2-nightly.42.g001234567890')
+  assert.equal(compareVersions(nightlyVersion('0.37.1', 43, source), version), 1)
   assert.equal(compareVersions(version, '0.37.2'), -1)
   assert.ok(isNightly(version))
   assert.equal(isNightly('0.37.2'), false)
@@ -241,47 +184,14 @@ test('nightly versions are deterministic for a source commit and workflow run', 
 
 test('nightly versions require a positive run number and full source SHA', () => {
   const source = 'b'.repeat(40)
-  for (const runNumber of [
-    0,
-    -1,
-    1.2,
-    NaN,
-    Infinity,
-    Number.MAX_SAFE_INTEGER + 1,
-    '',
-    '01',
-    '1.2',
-    '1e2',
-    undefined,
-    null,
-    true,
-  ]) {
-    assert.throws(
-      () => nightlyVersion('0.37.1', runNumber, source),
-      /positive integer/
-    )
+  for (const runNumber of [0, -1, 1.2, NaN, Infinity, Number.MAX_SAFE_INTEGER + 1, '', '01', '1.2', '1e2', undefined, null, true]) {
+    assert.throws(() => nightlyVersion('0.37.1', runNumber, source), /positive integer/)
   }
-  for (const commit of [
-    '',
-    'main',
-    'b'.repeat(12),
-    'g'.repeat(40),
-    `../${source}`,
-    undefined,
-  ]) {
-    assert.throws(
-      () => nightlyVersion('0.37.1', 1, commit),
-      /source commit SHA/
-    )
+  for (const commit of ['', 'main', 'b'.repeat(12), 'g'.repeat(40), `../${source}`, undefined]) {
+    assert.throws(() => nightlyVersion('0.37.1', 1, commit), /source commit SHA/)
   }
-  assert.throws(
-    () => nightlyVersion('0.37', 1, source),
-    /Invalid release version/
-  )
-  assert.throws(
-    () => nightlyVersion(`0.0.${Number.MAX_SAFE_INTEGER}`, 1, source),
-    /Invalid release version/
-  )
+  assert.throws(() => nightlyVersion('0.37', 1, source), /Invalid release version/)
+  assert.throws(() => nightlyVersion(`0.0.${Number.MAX_SAFE_INTEGER}`, 1, source), /Invalid release version/)
 })
 
 test('nightly manifests bind the nightly channel and full source commit', (t) => {
@@ -293,23 +203,11 @@ test('nightly manifests bind the nightly channel and full source commit', (t) =>
     packages: releasePackages,
   }
   assert.equal(validateManifest(manifest, options), manifest)
-  for (const override of [
-    { sourceCommit: undefined },
-    { sourceCommit: 'main' },
-    { npmTag: 'beta' },
-    { npmTag: 'latest' },
-  ]) {
+  for (const override of [{ sourceCommit: undefined }, { sourceCommit: 'main' }, { npmTag: 'beta' }, { npmTag: 'latest' }]) {
     assert.throws(() => validateManifest({ ...manifest, ...override }, options))
   }
   const stable = releaseFixture(t).manifest
-  assert.throws(
-    () =>
-      validateManifest(
-        { ...stable, npmTag: 'nightly' },
-        { ...options, tag: stable.tag }
-      ),
-    /reserved for nightly versions/
-  )
+  assert.throws(() => validateManifest({ ...stable, npmTag: 'nightly' }, { ...options, tag: stable.tag }), /reserved for nightly versions/)
 })
 
 test('new nightlies update nightly without changing stable latest', async (t) => {
@@ -357,30 +255,16 @@ test('an older nightly publishes under a commit tag without moving nightly backw
   for (const pkg of manifest.packages) {
     assert.equal((await registry.lookup(pkg.name, 'latest')).version, '0.37.1')
     assert.equal((await registry.lookup(pkg.name, 'nightly')).version, newer)
-    assert.equal(
-      (await registry.lookup(pkg.name, fallbackTag)).version,
-      version
-    )
+    assert.equal((await registry.lookup(pkg.name, fallbackTag)).version, version)
   }
   await publishPackages(manifest, directory, registry)
-  assert.equal(
-    registry.publishes.length,
-    3,
-    'retry must not republish or retag the older nightly'
-  )
+  assert.equal(registry.publishes.length, 3, 'retry must not republish or retag the older nightly')
 })
 
 test('fresh publications and checkpoint retries preserve GitHub provenance identity', async (t) => {
   const { manifest, directory } = releaseFixture(t)
-  const keys = [
-    'GITHUB_SHA',
-    'GITHUB_REF',
-    'GITHUB_WORKFLOW_SHA',
-    'GITHUB_WORKFLOW_REF',
-  ]
-  const original = Object.fromEntries(
-    keys.map((key) => [key, process.env[key]])
-  )
+  const keys = ['GITHUB_SHA', 'GITHUB_REF', 'GITHUB_WORKFLOW_SHA', 'GITHUB_WORKFLOW_REF']
+  const original = Object.fromEntries(keys.map((key) => [key, process.env[key]]))
   try {
     // A fresh run starts at the source commit; recovery may run newer release
     // tooling. Neither workflow's signed identity is the saved release tag.
@@ -389,8 +273,7 @@ test('fresh publications and checkpoint retries preserve GitHub provenance ident
         GITHUB_SHA: source,
         GITHUB_REF: 'refs/heads/main',
         GITHUB_WORKFLOW_SHA: source,
-        GITHUB_WORKFLOW_REF:
-          'margelo/nitro/.github/workflows/release.yml@refs/heads/main',
+        GITHUB_WORKFLOW_REF: 'margelo/nitro/.github/workflows/release.yml@refs/heads/main',
       }
       Object.assign(process.env, identity)
       const registry = registryFixture(manifest)
@@ -400,10 +283,7 @@ test('fresh publications and checkpoint retries preserve GitHub provenance ident
           const inherited = JSON.parse(
             run(
               process.execPath,
-              [
-                '-e',
-                `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map(key => [key, process.env[key]]))))`,
-              ],
+              ['-e', `console.log(JSON.stringify(Object.fromEntries(${JSON.stringify(keys)}.map(key => [key, process.env[key]]))))`],
               { ...options, capture: true }
             )
           )
@@ -455,24 +335,12 @@ test('versions require exact SemVer without build metadata or unsafe input', () 
 test('GitHub release tags select an exact version without accepting branch or path input', () => {
   assert.equal(versionFromTag('v0.38.0'), '0.38.0')
   assert.equal(versionFromTag('v0.38.0-beta.1'), '0.38.0-beta.1')
-  for (const tag of [
-    undefined,
-    'main',
-    '0.38.0',
-    'v^0.38.0',
-    'v0.38.0+build',
-    'v0.38.0\n',
-    '../v0.38.0',
-  ])
+  for (const tag of [undefined, 'main', '0.38.0', 'v^0.38.0', 'v0.38.0+build', 'v0.38.0\n', '../v0.38.0'])
     assert.throws(() => versionFromTag(tag))
 })
 
 test('release packages include the RN adapter after its dependencies', () => {
-  assert.deepEqual(releasePackages, [
-    'nitro-core',
-    'nitrogen',
-    'react-native-nitro-modules',
-  ])
+  assert.deepEqual(releasePackages, ['nitro-core', 'nitrogen', 'react-native-nitro-modules'])
 })
 
 test('version order follows SemVer prerelease precedence, including large identifiers', () => {
@@ -496,10 +364,7 @@ test('version order follows SemVer prerelease precedence, including large identi
       assert.equal(compareVersions(ordered[i], ordered[i - 1]), 1)
     }
   }
-  assert.equal(
-    compareVersions('1.0.0-9007199254740992', '1.0.0-9007199254740993'),
-    -1
-  )
+  assert.equal(compareVersions('1.0.0-9007199254740992', '1.0.0-9007199254740993'), -1)
   assert.equal(compareVersions('1.0.0-9', '1.0.0-a'), -1)
 })
 
@@ -510,20 +375,8 @@ test('npm tag defaults preserve stable and prerelease channels', () => {
   assert.equal(npmTagFor('0.38.0-1'), 'next')
   assert.equal(npmTagFor('0.38.0-beta.1', 'next'), 'next')
   assert.equal(npmTagFor('0.38.0', 'next'), 'next')
-  assert.throws(
-    () => npmTagFor('0.38.0-beta.1', 'latest'),
-    /prereleases cannot use latest/
-  )
-  for (const tag of [
-    '../latest',
-    '--provenance',
-    'latest\n',
-    'beta;echo',
-    'BETA',
-    '1.2.3',
-    'v1',
-    'x',
-  ]) {
+  assert.throws(() => npmTagFor('0.38.0-beta.1', 'latest'), /prereleases cannot use latest/)
+  for (const tag of ['../latest', '--provenance', 'latest\n', 'beta;echo', 'BETA', '1.2.3', 'v1', 'x']) {
     assert.throws(() => npmTagFor('0.38.0', tag), undefined, tag)
   }
 })
@@ -584,21 +437,12 @@ test('registry lookup reads versions and tags through npm with tarball integrity
     dist: { integrity: 'sha512-recorded' },
   }
   for (const version of [pkg.version, 'beta']) {
-    const published = await registryPackage(
-      '@scope/core',
-      version,
-      (command, args, options) => {
-        assert.equal(command, 'npm')
-        assert.deepEqual(args, [
-          'view',
-          `@scope/core@${version}`,
-          '--json',
-          '--prefer-online',
-        ])
-        assert.equal(options.encoding, 'utf8')
-        return { status: 0, stdout: JSON.stringify(pkg), stderr: '' }
-      }
-    )
+    const published = await registryPackage('@scope/core', version, (command, args, options) => {
+      assert.equal(command, 'npm')
+      assert.deepEqual(args, ['view', `@scope/core@${version}`, '--json', '--prefer-online'])
+      assert.equal(options.encoding, 'utf8')
+      return { status: 0, stdout: JSON.stringify(pkg), stderr: '' }
+    })
     assert.deepEqual(published, pkg)
   }
 })
@@ -623,15 +467,7 @@ test('registry lookup recognizes npm E404 and a missing latest tag', async () =>
 })
 
 test('registry auth, rate limit, server and exhausted network failures propagate', async () => {
-  for (const code of [
-    'E401',
-    'E403',
-    'E429',
-    'E500',
-    'E503',
-    'EPIPE',
-    'ECONNRESET',
-  ]) {
+  for (const code of ['E401', 'E403', 'E429', 'E500', 'E503', 'EPIPE', 'ECONNRESET']) {
     await assert.rejects(
       registryPackage('nitro-core', '0.37.2', () => ({
         status: 1,
@@ -661,13 +497,7 @@ test('registry lookup rejects malformed metadata and unexpected empty output', a
       )
     }
   }
-  for (const metadata of [
-    null,
-    {},
-    [],
-    '0.37.2',
-    { error: { code: 'E404' } },
-  ]) {
+  for (const metadata of [null, {}, [], '0.37.2', { error: { code: 'E404' } }]) {
     await assert.rejects(
       registryPackage('nitro-core', '0.37.2', () => ({
         status: 0,
@@ -700,10 +530,7 @@ test('partial publication resumes with the same artifacts and only publishes the
     }
     registry.execute(command, args)
   }
-  await assert.rejects(
-    publishPackages(manifest, directory, { lookup: registry.lookup, execute }),
-    /temporarily unavailable/
-  )
+  await assert.rejects(publishPackages(manifest, directory, { lookup: registry.lookup, execute }), /temporarily unavailable/)
   assert.deepEqual(registry.publishes, ['nitro-core'])
   await publishPackages(manifest, directory, {
     lookup: registry.lookup,
@@ -731,26 +558,17 @@ test('a conflict in the second package prevents publishing either package', asyn
     version: nitrogen.version,
     dist: { integrity: 'sha512-other' },
   })
-  await assert.rejects(
-    publishPackages(manifest, directory, registry),
-    /different tarball/
-  )
+  await assert.rejects(publishPackages(manifest, directory, registry), /different tarball/)
   assert.deepEqual(registry.publishes, [])
 })
 
 test('a conflicting RN tarball prevents publishing core or Nitrogen', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const registry = registryFixture(manifest)
-  registry.versions.set(
-    registry.key('react-native-nitro-modules', manifest.version),
-    {
-      dist: { integrity: 'sha512-other' },
-    }
-  )
-  await assert.rejects(
-    publishPackages(manifest, directory, registry),
-    /different tarball/
-  )
+  registry.versions.set(registry.key('react-native-nitro-modules', manifest.version), {
+    dist: { integrity: 'sha512-other' },
+  })
+  await assert.rejects(publishPackages(manifest, directory, registry), /different tarball/)
   assert.deepEqual(registry.publishes, [])
 })
 
@@ -761,8 +579,7 @@ test('a failed RN publish resumes only the adapter from the saved three-package 
     publishPackages(manifest, directory, {
       lookup: registry.lookup,
       execute: (command, args) => {
-        if (path.basename(args[1]).startsWith('react-native-nitro-modules-'))
-          throw new Error('RN publish interrupted')
+        if (path.basename(args[1]).startsWith('react-native-nitro-modules-')) throw new Error('RN publish interrupted')
         registry.execute(command, args)
       },
     }),
@@ -805,10 +622,7 @@ test('an unpublished older release cannot move latest backwards', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const registry = registryFixture(manifest)
   registry.tags.set(registry.key('nitrogen', 'latest'), { version: '0.38.0' })
-  await assert.rejects(
-    publishPackages(manifest, directory, registry),
-    /tag backwards from 0.38.0/
-  )
+  await assert.rejects(publishPackages(manifest, directory, registry), /tag backwards from 0.38.0/)
   assert.deepEqual(registry.publishes, [])
 })
 
@@ -816,18 +630,12 @@ test('an already published older release resumes without changing the newer late
   const { manifest, directory } = releaseFixture(t)
   const registry = registryFixture(manifest)
   for (const pkg of manifest.packages) {
-    registry.versions.set(
-      registry.key(pkg.name, pkg.version),
-      registry.record(pkg)
-    )
+    registry.versions.set(registry.key(pkg.name, pkg.version), registry.record(pkg))
     registry.tags.set(registry.key(pkg.name, 'latest'), { version: '0.38.0' })
   }
   await publishPackages(manifest, directory, registry)
   assert.deepEqual(registry.publishes, [])
-  assert.equal(
-    (await registry.lookup('nitro-core', 'latest')).version,
-    '0.38.0'
-  )
+  assert.equal((await registry.lookup('nitro-core', 'latest')).version, '0.38.0')
 })
 
 test('prereleases publish only to their selected channel', async (t) => {
@@ -839,10 +647,7 @@ test('prereleases publish only to their selected channel', async (t) => {
   registry.tags.set(registry.key('nitro-core', 'latest'), { version: '1.0.0' })
   await publishPackages(manifest, directory, registry)
   assert.equal((await registry.lookup('nitro-core', 'latest')).version, '1.0.0')
-  assert.equal(
-    (await registry.lookup('nitro-core', 'beta')).version,
-    manifest.version
-  )
+  assert.equal((await registry.lookup('nitro-core', 'beta')).version, manifest.version)
 })
 
 test('successful publishes finalize fresh and resumed releases without registry visibility', async (t) => {
@@ -850,21 +655,14 @@ test('successful publishes finalize fresh and resumed releases without registry 
     const { manifest, directory } = releaseFixture(t)
     const registry = registryFixture(manifest)
     const github = githubFixture(manifest)
-    const release = saveDraft(manifest, directory, 'nitro-release.json', github)
+    const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
     if (resume) {
       const core = manifest.packages[0]
-      registry.versions.set(
-        registry.key(core.name, core.version),
-        registry.record(core)
-      )
+      registry.versions.set(registry.key(core.name, core.version), registry.record(core))
     }
     await publishPackages(manifest, directory, {
       lookup: (name, version) => {
-        assert.equal(
-          registry.publishes.length,
-          0,
-          'successful uploads must not depend on further registry reads'
-        )
+        assert.equal(registry.publishes.length, 0, 'successful uploads must not depend on further registry reads')
         return registry.lookup(name, version)
       },
       execute: (command, args) => {
@@ -875,17 +673,12 @@ test('successful publishes finalize fresh and resumed releases without registry 
         registry.tags.delete(registry.key(name, manifest.npmTag))
       },
     })
-    finishRelease(manifest, { release, request: github.request })
+    await finishRelease(manifest, { release, request: github.request })
     const expected = resume ? releasePackages.slice(1) : releasePackages
     assert.deepEqual(registry.publishes, expected)
     assert.equal(github.releases[0].draft, false)
-    for (const name of expected)
-      assert.equal(await registry.lookup(name, manifest.version), null)
-    for (const pkg of manifest.packages)
-      assert.equal(
-        fileIntegrity(path.join(directory, pkg.filename)),
-        pkg.integrity
-      )
+    for (const name of expected) assert.equal(await registry.lookup(name, manifest.version), null)
+    for (const pkg of manifest.packages) assert.equal(fileIntegrity(path.join(directory, pkg.filename)), pkg.integrity)
   }
 })
 
@@ -909,28 +702,21 @@ function githubFixture(manifest) {
   const request = (endpoint, options = {}) => {
     calls.push({ endpoint, ...options })
     if (endpoint.startsWith(`${repo}/releases?`)) {
-      const page = Number(
-        new URLSearchParams(endpoint.split('?')[1]).get('page')
-      )
+      const page = Number(new URLSearchParams(endpoint.split('?')[1]).get('page'))
       return structuredClone(releases.slice((page - 1) * 100, page * 100))
     }
     if (endpoint === `${repo}/git/ref/tags/${manifest.tag}`) return {}
-    if (endpoint === `${repo}/releases/generate-notes`)
-      return { body: 'Generated changes' }
-    if (endpoint === `${repo}/releases` && options.method === 'POST')
-      return structuredClone(addRelease(options.body))
+    if (endpoint === `${repo}/releases/generate-notes`) return { body: 'Generated changes' }
+    if (endpoint === `${repo}/releases` && options.method === 'POST') return structuredClone(addRelease(options.body))
     if (endpoint === `${repo}/releases/latest`) return null
     if (options.method === 'DELETE') {
       const id = Number(endpoint.split('/').at(-1))
       assert.ok(bytes.delete(id), 'only an existing asset can be deleted')
-      for (const release of releases)
-        release.assets = release.assets.filter((asset) => asset.id !== id)
+      for (const release of releases) release.assets = release.assets.filter((asset) => asset.id !== id)
       return null
     }
     if (options.method === 'PATCH') {
-      const release = releases.find(
-        (entry) => endpoint === `${repo}/releases/${entry.id}`
-      )
+      const release = releases.find((entry) => endpoint === `${repo}/releases/${entry.id}`)
       assert.ok(release, 'finalization must address the selected release ID')
       Object.assign(release, options.body)
       return structuredClone(release)
@@ -942,10 +728,7 @@ function githubFixture(manifest) {
     const release = releases.find((entry) => entry.id === selected.id)
     assert.ok(release)
     const name = path.basename(filename)
-    assert.ok(
-      !release.assets.some((asset) => asset.name === name),
-      'duplicate asset upload'
-    )
+    assert.ok(!release.assets.some((asset) => asset.name === name), 'duplicate asset upload')
     const asset = { id: nextID++, name }
     calls.push({ upload: name, releaseID: release.id })
     release.assets.push(asset)
@@ -971,18 +754,14 @@ function githubFixture(manifest) {
   }
 }
 
-test('nightly notes use the previous published version in the same channel', (t) => {
+test('nightly notes use the previous published version in the same channel', async (t) => {
   for (const [version, expected] of [
     ['0.37.2-nightly.50.gcccccccccccc', '0.37.2-nightly.42.gbbbbbbbbbbbb'],
-    [
-      '1.0.0-alpha.nightly.50.gcccccccccccc',
-      '1.0.0-alpha.nightly.42.gbbbbbbbbbbbb',
-    ],
+    ['1.0.0-alpha.nightly.50.gcccccccccccc', '1.0.0-alpha.nightly.42.gbbbbbbbbbbbb'],
   ]) {
     const { manifest, directory } = releaseFixture(t, { version })
     const github = githubFixture(manifest)
-    for (let i = 0; i < 100; i++)
-      github.addRelease({ tag_name: `v9.0.0-nightly.${i}`, draft: true })
+    for (let i = 0; i < 100; i++) github.addRelease({ tag_name: `v9.0.0-nightly.${i}`, draft: true })
     for (const previous of [
       '0.37.1',
       '0.37.2-nightly.42.gbbbbbbbbbbbb',
@@ -998,10 +777,8 @@ test('nightly notes use the previous published version in the same channel', (t)
         published_at: '2026-10-20T16:00:00Z',
       })
     }
-    const release = saveDraft(manifest, directory, 'nitro-release.json', github)
-    const generated = github.calls.find((call) =>
-      call.endpoint?.endsWith('/generate-notes')
-    )
+    const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
+    const generated = github.calls.find((call) => call.endpoint?.endsWith('/generate-notes'))
     assert.deepEqual(generated.body, {
       tag_name: manifest.tag,
       previous_tag_name: `v${expected}`,
@@ -1015,48 +792,31 @@ test('nightly notes use the previous published version in the same channel', (t)
   }
 })
 
-test('stable releases and the first nightly in a channel start from the previous stable', (t) => {
+test('stable releases and the first nightly in a channel start from the previous stable', async (t) => {
   for (const version of ['0.38.0', '1.0.0-alpha.nightly.1.gaaaaaaaaaaaa']) {
     const { manifest } = releaseFixture(t, { version })
     const github = githubFixture(manifest)
-    for (const previous of [
-      '0.37.1',
-      '0.37.0',
-      '0.38.0-beta.1',
-      '0.38.0-nightly.50.gbbbbbbbbbbbb',
-      version,
-      '2.0.0',
-    ]) {
+    for (const previous of ['0.37.1', '0.37.0', '0.38.0-beta.1', '0.38.0-nightly.50.gbbbbbbbbbbbb', version, '2.0.0']) {
       github.addRelease({
         tag_name: `v${previous}`,
         draft: false,
         published_at: '2026-10-20T16:00:00Z',
       })
     }
-    const notes = releaseNotes(manifest, github.request)
+    const notes = await releaseNotes(manifest, github.request)
     assert.equal(github.calls.at(-1).body.previous_tag_name, 'v0.37.1')
-    assert.equal(
-      notes.body.includes('Changes since latest stable'),
-      version.includes('nightly')
-    )
+    assert.equal(notes.body.includes('Changes since latest stable'), version.includes('nightly'))
   }
 })
 
-test('notes retain GitHub defaults without a previous release or for other prereleases', (t) => {
-  for (const version of [
-    '0.37.2',
-    '0.37.2-nightly.1.gaaaaaaaaaaaa',
-    '1.0.0-beta.1',
-  ]) {
+test('notes retain GitHub defaults without a previous release or for other prereleases', async (t) => {
+  for (const version of ['0.37.2', '0.37.2-nightly.1.gaaaaaaaaaaaa', '1.0.0-beta.1']) {
     const { manifest } = releaseFixture(t, { version })
-    assert.deepEqual(
-      releaseNotes(manifest, () => []),
-      { generate_release_notes: true }
-    )
+    assert.deepEqual(await releaseNotes(manifest, () => []), { generate_release_notes: true })
   }
 })
 
-test('note generation failures do not prevent saving a release checkpoint', (t) => {
+test('note generation failures do not prevent saving a release checkpoint', async (t) => {
   for (const failure of ['history', 'generation']) {
     const { manifest, directory } = releaseFixture(t)
     const github = githubFixture(manifest)
@@ -1065,13 +825,10 @@ test('note generation failures do not prevent saving a release checkpoint', (t) 
       draft: false,
       published_at: '2026-10-20T16:00:00Z',
     })
-    const release = saveDraft(manifest, directory, 'nitro-release.json', {
+    const release = await saveDraft(manifest, directory, 'nitro-release.json', {
       ...github,
       request: (endpoint, options) => {
-        if (
-          (failure === 'history' && endpoint.includes('/releases?')) ||
-          endpoint.endsWith('/generate-notes')
-        )
+        if ((failure === 'history' && endpoint.includes('/releases?')) || endpoint.endsWith('/generate-notes'))
           throw new Error('GitHub HTTP 503')
         return github.request(endpoint, options)
       },
@@ -1081,67 +838,56 @@ test('note generation failures do not prevent saving a release checkpoint', (t) 
   }
 })
 
-test('resuming an existing draft keeps its notes without regenerating them', (t) => {
+test('resuming an existing draft keeps its notes without regenerating them', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const github = githubFixture(manifest)
   github.addRelease({ body: 'Previously generated or edited notes' })
-  const release = saveDraft(manifest, directory, 'nitro-release.json', {
+  const release = await saveDraft(manifest, directory, 'nitro-release.json', {
     ...github,
     request: () => assert.fail('must not generate or update saved notes'),
   })
   assert.equal(release.body, 'Previously generated or edited notes')
 })
 
-test('draft lookup scans all pages and selects the exact tag checkpoint past an empty duplicate', (t) => {
+test('draft lookup scans all pages and selects the exact tag checkpoint past an empty duplicate', async (t) => {
   const { manifest } = releaseFixture(t)
   const github = githubFixture(manifest)
   github.addRelease()
-  for (let i = 0; i < 99; i++)
-    github.addRelease({ tag_name: `${manifest.tag}-${i}` })
+  for (let i = 0; i < 99; i++) github.addRelease({ tag_name: `${manifest.tag}-${i}` })
   const original = github.addRelease({
     assets: [{ id: 500, name: 'nitro-release.json' }],
   })
-  assert.deepEqual(github.lookup(manifest.repository, manifest.tag), original)
+  assert.deepEqual(await github.lookup(manifest.repository, manifest.tag), original)
   assert.deepEqual(
     github.calls.map((call) => call.endpoint),
-    [
-      'repos/margelo/nitro/releases?per_page=100&page=1',
-      'repos/margelo/nitro/releases?per_page=100&page=2',
-    ]
+    ['repos/margelo/nitro/releases?per_page=100&page=1', 'repos/margelo/nitro/releases?per_page=100&page=2']
   )
 })
 
-test('draft lookup detects conflicting checkpoints even after the first matching page', (t) => {
+test('draft lookup detects conflicting checkpoints even after the first matching page', async (t) => {
   const { manifest } = releaseFixture(t)
   const github = githubFixture(manifest)
   github.addRelease({ assets: [{ id: 500, name: 'nitro-release.json' }] })
-  for (let i = 0; i < 99; i++)
-    github.addRelease({ tag_name: `${manifest.tag}-${i}` })
+  for (let i = 0; i < 99; i++) github.addRelease({ tag_name: `${manifest.tag}-${i}` })
   github.addRelease({ assets: [{ id: 501, name: 'nitro-release.json' }] })
-  assert.throws(
-    () => github.lookup(manifest.repository, manifest.tag),
-    /Ambiguous releases/
-  )
+  await assert.rejects(() => github.lookup(manifest.repository, manifest.tag), /Ambiguous releases/)
 })
 
-test('lookup distinguishes missing, incomplete, published and ambiguous releases', (t) => {
+test('lookup distinguishes missing, incomplete, published and ambiguous releases', async (t) => {
   const { manifest } = releaseFixture(t)
   const github = githubFixture(manifest)
-  assert.equal(github.lookup(manifest.repository, manifest.tag), null)
+  assert.equal(await github.lookup(manifest.repository, manifest.tag), null)
   const release = github.addRelease()
-  assert.deepEqual(github.lookup(manifest.repository, manifest.tag), release)
+  assert.deepEqual(await github.lookup(manifest.repository, manifest.tag), release)
   release.draft = false
-  assert.deepEqual(github.lookup(manifest.repository, manifest.tag), release)
+  assert.deepEqual(await github.lookup(manifest.repository, manifest.tag), release)
   github.addRelease()
-  assert.throws(
-    () => github.lookup(manifest.repository, manifest.tag),
-    /Ambiguous releases/
-  )
+  await assert.rejects(() => github.lookup(manifest.repository, manifest.tag), /Ambiguous releases/)
 })
 
-test('lookup errors cannot be mistaken for an absent draft', () => {
+test('lookup errors cannot be mistaken for an absent draft', async () => {
   for (const status of [401, 403, 404, 503]) {
-    assert.throws(
+    await assert.rejects(
       () =>
         getRelease('margelo/nitro', 'v0.37.2', {
           request: () => {
@@ -1153,7 +899,7 @@ test('lookup errors cannot be mistaken for an absent draft', () => {
   }
 })
 
-test('finishing a draft promotes only stable releases newer than GitHub Latest', (t) => {
+test('finishing a draft promotes only stable releases newer than GitHub Latest', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   for (const [current, expectedLatest] of [
     [null, true],
@@ -1162,8 +908,8 @@ test('finishing a draft promotes only stable releases newer than GitHub Latest',
     [{ tag_name: 'v0.38.0' }, false],
   ]) {
     const github = githubFixture(manifest)
-    const release = saveDraft(manifest, directory, 'nitro-release.json', github)
-    finishRelease(manifest, {
+    const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
+    await finishRelease(manifest, {
       release,
       request: (endpoint, options) => {
         if (endpoint.endsWith('/latest')) {
@@ -1181,21 +927,21 @@ test('finishing a draft promotes only stable releases newer than GitHub Latest',
   }
 })
 
-test('prereleases and non-latest channels never become GitHub Latest', (t) => {
+test('prereleases and non-latest channels never become GitHub Latest', async (t) => {
   for (const options of [
     { version: '0.38.0-beta.1', npmTag: 'beta' },
     { version: '0.38.0', npmTag: 'next' },
   ]) {
     const { manifest, directory } = releaseFixture(t, options)
     const github = githubFixture(manifest)
-    const release = saveDraft(manifest, directory, 'nitro-release.json', github)
-    finishRelease(manifest, { release, request: github.request })
+    const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
+    await finishRelease(manifest, { release, request: github.request })
     assert.equal(github.calls.at(-1).body.make_latest, 'false')
     assert.ok(!github.calls.some((call) => call.endpoint?.endsWith('/latest')))
   }
 })
 
-test('completed releases are unchanged and missing checkpoints cannot be completed', (t) => {
+test('completed releases are unchanged and missing checkpoints cannot be completed', async (t) => {
   const { manifest } = releaseFixture(t)
   const release = {
     id: 1,
@@ -1204,12 +950,9 @@ test('completed releases are unchanged and missing checkpoints cannot be complet
     assets: [{ id: 2, name: 'nitro-release.json' }],
   }
   const request = () => assert.fail('must not query or change GitHub')
-  finishRelease(manifest, { release, request })
-  assert.throws(
-    () => finishRelease(manifest, { release: null, request }),
-    /checkpoint is missing/
-  )
-  assert.throws(
+  await finishRelease(manifest, { release, request })
+  await assert.rejects(() => finishRelease(manifest, { release: null, request }), /checkpoint is missing/)
+  await assert.rejects(
     () =>
       finishRelease(manifest, {
         release: { ...release, draft: true, assets: [] },
@@ -1217,7 +960,7 @@ test('completed releases are unchanged and missing checkpoints cannot be complet
       }),
     /Missing or ambiguous release asset/
   )
-  assert.throws(
+  await assert.rejects(
     () =>
       finishRelease(manifest, {
         release: { ...release, tag_name: 'v0.37.3' },
@@ -1227,11 +970,11 @@ test('completed releases are unchanged and missing checkpoints cannot be complet
   )
 })
 
-test('a GitHub Latest lookup failure leaves the release as a draft', (t) => {
+test('a GitHub Latest lookup failure leaves the release as a draft', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const github = githubFixture(manifest)
-  const release = saveDraft(manifest, directory, 'nitro-release.json', github)
-  assert.throws(
+  const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
+  await assert.rejects(
     () =>
       finishRelease(manifest, {
         release,
@@ -1244,17 +987,14 @@ test('a GitHub Latest lookup failure leaves the release as a draft', (t) => {
   assert.equal(github.releases[0].draft, true)
 })
 
-test('a draft checkpoint verifies its tag and uploads every tarball before the manifest', (t) => {
+test('a draft checkpoint verifies its tag and uploads every tarball before the manifest', async (t) => {
   const { manifest, directory } = releaseFixture(t, {
     version: '0.38.0-beta.1',
     npmTag: 'beta',
   })
   const github = githubFixture(manifest)
-  const release = saveDraft(manifest, directory, 'nitro-release.json', github)
-  assert.equal(
-    github.calls[1].endpoint,
-    `repos/${manifest.repository}/git/ref/tags/${manifest.tag}`
-  )
+  const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
+  assert.equal(github.calls[1].endpoint, `repos/${manifest.repository}/git/ref/tags/${manifest.tag}`)
   assert.deepEqual(github.calls[2], {
     endpoint: `repos/${manifest.repository}/releases`,
     method: 'POST',
@@ -1269,21 +1009,14 @@ test('a draft checkpoint verifies its tag and uploads every tarball before the m
   })
   assert.deepEqual(
     github.calls.filter((call) => call.upload),
-    [...manifest.packages.map((pkg) => pkg.filename), 'nitro-release.json'].map(
-      (upload) => ({ upload, releaseID: release.id })
-    )
+    [...manifest.packages.map((pkg) => pkg.filename), 'nitro-release.json'].map((upload) => ({ upload, releaseID: release.id }))
   )
-  assert.deepEqual(
-    JSON.parse(
-      readFileSync(path.join(directory, 'nitro-release.json'), 'utf8')
-    ),
-    manifest
-  )
+  assert.deepEqual(JSON.parse(readFileSync(path.join(directory, 'nitro-release.json'), 'utf8')), manifest)
 })
 
-test('a missing remote tag prevents creating a draft', (t) => {
+test('a missing remote tag prevents creating a draft', async (t) => {
   const { manifest, directory } = releaseFixture(t)
-  assert.throws(
+  await assert.rejects(
     () =>
       saveDraft(manifest, directory, 'nitro-release.json', {
         lookup: () => null,
@@ -1298,13 +1031,13 @@ test('a missing remote tag prevents creating a draft', (t) => {
   )
 })
 
-test('drafts with a checkpoint and completed releases refuse artifact replacement', (t) => {
+test('drafts with a checkpoint and completed releases refuse artifact replacement', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   for (const release of [
     { draft: false, assets: [] },
     { draft: true, assets: [{ name: 'nitro-release.json' }] },
   ]) {
-    assert.throws(
+    await assert.rejects(
       () =>
         saveDraft(manifest, directory, 'nitro-release.json', {
           lookup: () => release,
@@ -1316,21 +1049,18 @@ test('drafts with a checkpoint and completed releases refuse artifact replacemen
   }
 })
 
-test('an interrupted tarball upload resumes the same draft and writes the manifest last', (t) => {
+test('an interrupted tarball upload resumes the same draft and writes the manifest last', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const github = githubFixture(manifest)
   let failSecondUpload = true
   const upload = (...args) => {
-    if (
-      path.basename(args[2]) === manifest.packages[1].filename &&
-      failSecondUpload
-    ) {
+    if (path.basename(args[2]) === manifest.packages[1].filename && failSecondUpload) {
       failSecondUpload = false
       throw new Error('upload connection reset')
     }
     return github.upload(...args)
   }
-  assert.throws(
+  await assert.rejects(
     () =>
       saveDraft(manifest, directory, 'nitro-release.json', {
         ...github,
@@ -1343,7 +1073,7 @@ test('an interrupted tarball upload resumes the same draft and writes the manife
     [manifest.packages[0].filename]
   )
   const releaseID = github.releases[0].id
-  saveDraft(manifest, directory, 'nitro-release.json', { ...github, upload })
+  await saveDraft(manifest, directory, 'nitro-release.json', { ...github, upload })
   assert.equal(github.releases.length, 1)
   assert.equal(github.releases[0].id, releaseID)
   assert.deepEqual(
@@ -1352,43 +1082,32 @@ test('an interrupted tarball upload resumes the same draft and writes the manife
   )
 })
 
-test('a published release can save its first checkpoint without replacing public assets', (t) => {
+test('a published release can save its first checkpoint without replacing public assets', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const github = githubFixture(manifest)
   const release = github.addRelease({ draft: false })
   const first = manifest.packages[0]
-  github.upload(
-    manifest.repository,
-    release,
-    path.join(directory, first.filename)
-  )
+  github.upload(manifest.repository, release, path.join(directory, first.filename))
   github.calls.length = 0
-  saveDraft(manifest, directory, 'nitro-release.json', {
+  await saveDraft(manifest, directory, 'nitro-release.json', {
     ...github,
     allowPublished: true,
   })
   assert.deepEqual(
     github.calls.filter((call) => call.upload).map((call) => call.upload),
-    [
-      ...manifest.packages.slice(1).map((pkg) => pkg.filename),
-      'nitro-release.json',
-    ]
+    [...manifest.packages.slice(1).map((pkg) => pkg.filename), 'nitro-release.json']
   )
   assert.ok(!github.calls.some((call) => call.method === 'DELETE'))
 })
 
-test('a published-release retry stops on corrupt public tarballs before uploading', (t) => {
+test('a published-release retry stops on corrupt public tarballs before uploading', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const github = githubFixture(manifest)
   const release = github.addRelease({ draft: false })
-  const asset = github.upload(
-    manifest.repository,
-    release,
-    path.join(directory, manifest.packages[0].filename)
-  )
+  const asset = github.upload(manifest.repository, release, path.join(directory, manifest.packages[0].filename))
   github.bytes.set(asset.id, Buffer.from('different bytes'))
   github.calls.length = 0
-  assert.throws(
+  await assert.rejects(
     () =>
       saveDraft(manifest, directory, 'nitro-release.json', {
         ...github,
@@ -1399,9 +1118,9 @@ test('a published-release retry stops on corrupt public tarballs before uploadin
   assert.ok(!github.calls.some((call) => call.upload || call.method))
 })
 
-test('a published-release checkpoint cannot be replaced even by its release-event retry', (t) => {
+test('a published-release checkpoint cannot be replaced even by its release-event retry', async (t) => {
   const { manifest, directory } = releaseFixture(t)
-  assert.throws(
+  await assert.rejects(
     () =>
       saveDraft(manifest, directory, 'nitro-release.json', {
         lookup: () => ({
@@ -1422,102 +1141,63 @@ test('a duplicate empty draft cannot redirect checkpoint downloads or finalizati
     npmTag: 'nightly',
   })
   const github = githubFixture(manifest)
-  const original = saveDraft(manifest, directory, 'nitro-release.json', github)
+  const original = await saveDraft(manifest, directory, 'nitro-release.json', github)
   const duplicate = github.addRelease()
   github.releases.reverse() // GitHub lists the newer empty draft first.
   const registry = registryFixture(manifest)
-  registry.versions.set(
-    registry.key(manifest.packages[0].name, manifest.version),
-    registry.record(manifest.packages[0])
-  )
+  registry.versions.set(registry.key(manifest.packages[0].name, manifest.version), registry.record(manifest.packages[0]))
   const savedBytes = new Map(github.bytes)
   github.calls.length = 0
-  const release = github.lookup(manifest.repository, manifest.tag)
+  const release = await github.lookup(manifest.repository, manifest.tag)
   const recovered = path.join(directory, 'recovered')
-  const checkpoint = downloadRelease(
-    manifest.repository,
-    release,
-    'nitro-release.json',
-    recovered,
-    github
-  )
+  const checkpoint = downloadRelease(manifest.repository, release, 'nitro-release.json', recovered, github)
   assert.deepEqual(checkpoint, manifest)
   await publishPackages(checkpoint, recovered, registry)
-  finishRelease(checkpoint, { release, request: github.request })
+  await finishRelease(checkpoint, { release, request: github.request })
   assert.deepEqual(registry.publishes, releasePackages.slice(1))
   assert.deepEqual(
     github.calls.filter((call) => call.download).map((call) => call.download),
-    [
-      original.assets.at(-1).id,
-      ...original.assets.slice(0, -1).map((asset) => asset.id),
-    ]
+    [original.assets.at(-1).id, ...original.assets.slice(0, -1).map((asset) => asset.id)]
   )
   assert.deepEqual(github.bytes, savedBytes)
-  assert.equal(
-    github.releases.find((entry) => entry.id === original.id).draft,
-    false
-  )
+  assert.equal(github.releases.find((entry) => entry.id === original.id).draft, false)
   assert.equal(duplicate.draft, true)
   assert.deepEqual(duplicate.assets, [])
-  assert.ok(
-    !github.calls.some((call) => call.upload || call.method === 'DELETE')
-  )
+  assert.ok(!github.calls.some((call) => call.upload || call.method === 'DELETE'))
 })
 
-test('a lost manifest upload response resumes the completed checkpoint without replacing it', (t) => {
+test('a lost manifest upload response resumes the completed checkpoint without replacing it', async (t) => {
   const { manifest, directory } = releaseFixture(t)
   const github = githubFixture(manifest)
-  assert.throws(
+  await assert.rejects(
     () =>
       saveDraft(manifest, directory, 'nitro-release.json', {
         ...github,
         upload: (...args) => {
           const asset = github.upload(...args)
-          if (asset.name === 'nitro-release.json')
-            throw new Error('upload response lost')
+          if (asset.name === 'nitro-release.json') throw new Error('upload response lost')
           return asset
         },
       }),
     /upload response lost/
   )
   github.calls.length = 0
-  const release = github.lookup(manifest.repository, manifest.tag)
-  assert.throws(
-    () => saveDraft(manifest, directory, 'nitro-release.json', github),
-    /checkpoint already exists/
-  )
-  assert.deepEqual(
-    downloadRelease(
-      manifest.repository,
-      release,
-      'nitro-release.json',
-      path.join(directory, 'recovered'),
-      github
-    ),
-    manifest
-  )
+  const release = await github.lookup(manifest.repository, manifest.tag)
+  await assert.rejects(() => saveDraft(manifest, directory, 'nitro-release.json', github), /checkpoint already exists/)
+  assert.deepEqual(downloadRelease(manifest.repository, release, 'nitro-release.json', path.join(directory, 'recovered'), github), manifest)
   assert.ok(!github.calls.some((call) => call.upload || call.method))
 })
 
-test('checkpoint recovery refuses missing, ambiguous and corrupt tarballs', (t) => {
+test('checkpoint recovery refuses missing, ambiguous and corrupt tarballs', async (t) => {
   for (const defect of ['missing', 'duplicate', 'corrupt']) {
     const { manifest, directory } = releaseFixture(t)
     const github = githubFixture(manifest)
-    const release = saveDraft(manifest, directory, 'nitro-release.json', github)
+    const release = await saveDraft(manifest, directory, 'nitro-release.json', github)
     if (defect === 'missing') release.assets.shift()
-    if (defect === 'duplicate')
-      release.assets.push({ ...release.assets[0], id: 999 })
-    if (defect === 'corrupt')
-      github.bytes.set(release.assets[0].id, Buffer.from('different bytes'))
+    if (defect === 'duplicate') release.assets.push({ ...release.assets[0], id: 999 })
+    if (defect === 'corrupt') github.bytes.set(release.assets[0].id, Buffer.from('different bytes'))
     assert.throws(
-      () =>
-        downloadRelease(
-          manifest.repository,
-          release,
-          'nitro-release.json',
-          path.join(directory, 'recovered'),
-          github
-        ),
+      () => downloadRelease(manifest.repository, release, 'nitro-release.json', path.join(directory, 'recovered'), github),
       /Missing or ambiguous release asset|Tarball integrity mismatch/
     )
   }

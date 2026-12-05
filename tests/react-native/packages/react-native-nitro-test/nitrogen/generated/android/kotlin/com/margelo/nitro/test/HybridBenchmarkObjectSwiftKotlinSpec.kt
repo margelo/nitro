@@ -13,6 +13,8 @@ import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.ArrayBuffer
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.test.HybridBenchmarkObjectKotlin
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -30,79 +32,74 @@ abstract class HybridBenchmarkObjectSwiftKotlinSpec: HybridObject() {
   // Properties
   @get:DoNotStrip
   @get:Keep
-  abstract val thisObject: HybridBenchmarkObjectSwiftKotlinSpec
-  
-  @get:DoNotStrip
-  @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var numberValue: Double
 
+  @get:DoNotStrip
+  @get:Keep
+  abstract val thisObject: HybridBenchmarkObjectSwiftKotlinSpec
+
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun newBenchmarkObject(): HybridBenchmarkObjectSwiftKotlinSpec
-  
-  @DoNotStrip
-  @Keep
   abstract fun simpleFunc(): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun addNumbers(a: Double, b: Double): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun addStrings(a: String, b: String): String
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceNumbers(array: DoubleArray): DoubleArray
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceCar(car: Car): Car
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceSimpleMap(map: Map<String, Double>): Map<String, Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun tryOptionalParams(num: Double, boo: Boolean, str: String?): String
-  
+
   @DoNotStrip
   @Keep
   abstract fun passVariant(either: Variant_Boolean_DoubleArray_Array_String__Double_String): Variant_Double_String
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceArrayBuffer(buffer: ArrayBuffer): ArrayBuffer
-  
+
   @DoNotStrip
   @Keep
   abstract fun copyBuffer(buffer: ArrayBuffer): ArrayBuffer
-  
-  abstract fun callbackSync(callback: () -> Double): Double
-  
+
   @DoNotStrip
   @Keep
-  private fun callbackSync_cxx(callback: Func_double): Double {
-    val __result = callbackSync(callback)
-    return __result
-  }
-  
+  abstract fun callbackSync(callback: Callback<() -> Double>): Double
+
   @DoNotStrip
   @Keep
   abstract fun promiseReturnsInstantly(): Promise<Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun createPendingPromise(): Promise<Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun resolvePendingPromiseOnWorker(): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun newBenchmarkObject(): HybridBenchmarkObjectSwiftKotlinSpec
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
@@ -116,12 +113,39 @@ abstract class HybridBenchmarkObjectSwiftKotlinSpec: HybridObject() {
     // C++ JHybridBenchmarkObjectSwiftKotlinSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridBenchmarkObjectSwiftKotlinSpec> = HybridBenchmarkObjectKotlin::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+    /** Creates an instance for JavaScript's `new BenchmarkObjectSwiftKotlin(...)`. */
+    fun constructor(): HybridBenchmarkObjectKotlin
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridBenchmarkObjectSwiftKotlinSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridBenchmarkObjectKotlin
+
+    // Constructor
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun constructor_cxx(): HybridBenchmarkObjectSwiftKotlinSpec {
+      return HybridBenchmarkObjectKotlin.constructor()
+    }
   }
 }

@@ -1,42 +1,56 @@
+import { getJniCode } from '../../syntax/kotlin/types/KotlinType.js'
+import { HybridObjectType } from '../../syntax/types/HybridObjectType.js'
+import { KotlinHybridObjectType } from '../../syntax/kotlin/types/KotlinHybridObjectType.js'
 import type { SourceFile } from '../../syntax/SourceFile.js'
 import type { HybridObjectSpec } from '../../syntax/HybridObjectSpec.js'
 import {
   createViewComponentShadowNodeFiles,
   getViewComponentNames,
+  getHybridViewComponentName,
+  getHybridViewProperties,
+  type HybridViewPropertyStorage,
 } from '../CppHybridViewComponent.js'
-import {
-  createFileMetadataString,
-  escapeCppName,
-} from '../../syntax/helpers.js'
+import { createFileMetadataString, escapeCppName } from '../../syntax/helpers.js'
 import { getHybridObjectName } from '../../syntax/getHybridObjectName.js'
-import { addJNINativeRegistration } from '../../syntax/kotlin/JNINativeRegistrations.js'
 import { indent } from '../../utils.js'
+import { getImportsCode, getImportCode } from '../../syntax/getImportCode.js'
+import { getKotlinImplementation } from '../../syntax/kotlin/KotlinMethodHelpers.js'
+import { KotlinInstanceMethod } from '../../syntax/kotlin/KotlinInstanceMethod.js'
+import { KotlinStoredType } from '../../syntax/kotlin/types/KotlinStoredType.js'
+import { KotlinHybridViewType } from './KotlinHybridViewType.js'
 
-export function createKotlinHybridViewManager(
-  spec: HybridObjectSpec
-): SourceFile[] {
-  const cppFiles = createViewComponentShadowNodeFiles(spec)
+export function createKotlinHybridViewManager(spec: HybridObjectSpec<'kotlin'>): SourceFile[] {
+  const hybridObject = new KotlinHybridObjectType(new HybridObjectType(spec))
   const javaSubNamespace = spec.config.getAndroidPackage('java/kotlin', 'views')
   const javaNamespace = spec.config.getAndroidPackage('java/kotlin')
   const cxxNamespace = spec.config.getCxxNamespace('c++', 'views')
   const { JHybridTSpec, HybridTSpec } = getHybridObjectName(spec.name)
-  const {
-    manager,
-    stateClassName,
-    component,
-    propsClassName,
-    descriptorClassName,
-  } = getViewComponentNames(spec)
-  const stateUpdaterName = `${stateClassName}Updater`
-  const implementation = spec.config.getAndroidAutolinkedImplementation(
-    spec.name
-  )
-  if (implementation?.language !== 'kotlin') {
-    throw new Error(
-      `Cannot create Kotlin HybridView ViewManager for ${spec.name} - it must be autolinked with a Kotlin Android implementation in nitro.json!`
-    )
-  }
-  const viewImplementation = implementation.implementationClassName
+  const { manager, stateClassName, component, propsClassName, descriptorClassName } = getViewComponentNames(spec)
+  const { stateUpdaterName } = new KotlinHybridViewType(spec)
+  const implementation = getKotlinImplementation(spec)
+  const viewImplementation = implementation.className
+  const implementationImport = getImportCode(implementation.kotlinImport)
+  const viewProperties = getHybridViewProperties(spec).map(({ property, config }) => ({
+    property: property,
+    config: config,
+    type: new KotlinStoredType(property.type, config),
+  })) satisfies readonly HybridViewPropertyStorage[]
+  const cppFiles = createViewComponentShadowNodeFiles(spec, { platform: 'android', properties: viewProperties })
+  const propertyFiles = viewProperties.flatMap(({ type }) => type.getExtraFiles())
+  const componentName = getHybridViewComponentName(spec)
+  const componentHeader = spec.config.getCxxHeader(`views/${component}.hpp`, 'private')
+  const updaterHeader = spec.config.getCxxHeader(`views/J${stateUpdaterName}.hpp`, 'private')
+  const updaterIncludes = getImportsCode([
+    { language: 'c++', declaration: updaterHeader },
+    { language: 'c++', declaration: componentHeader },
+  ])
+  const declarationIncludes = getImportsCode([
+    {
+      language: 'c++',
+      declaration: spec.config.getCxxHeader(`${JHybridTSpec}.hpp`, 'private'),
+    },
+    { language: 'c++', declaration: componentHeader },
+  ])
 
   const viewManagerCode = `
 ${createFileMetadataString(`${manager}.kt`)}
@@ -51,6 +65,7 @@ import com.facebook.react.uimanager.ThemedReactContext
 import com.margelo.nitro.R.id.associated_hybrid_view_tag
 import com.margelo.nitro.views.RecyclableView
 import ${javaNamespace}.*
+${implementationImport}
 
 /**
  * Represents the React Native \`ViewManager\` for the "${spec.name}" Nitro HybridView.
@@ -60,7 +75,7 @@ public open class ${manager}: SimpleViewManager<View>() {
    * Represents the View and its last state snapshot (mutable)
    */
   private class HybridViewHolder(
-    val hybridView: ${viewImplementation},
+    val hybridView: ${HybridTSpec},
     var lastState: StateWrapper? = null,
   )
 
@@ -72,11 +87,11 @@ public open class ${manager}: SimpleViewManager<View>() {
   }
 
   override fun getName(): String {
-    return "${spec.name}"
+    return "${componentName}"
   }
 
   override fun createViewInstance(reactContext: ThemedReactContext): View {
-    val hybridView = ${viewImplementation}(reactContext)
+    val hybridView = createView(reactContext)
     val view = hybridView.view
     view.setTag(associated_hybrid_view_tag, HybridViewHolder(hybridView))
     return view
@@ -90,9 +105,7 @@ public open class ${manager}: SimpleViewManager<View>() {
     val newState = stateWrapper
 
     // 1. Update each prop individually
-    hybridView.beforeUpdate()
     ${stateUpdaterName}.updateViewProps(hybridView, newState, oldState)
-    hybridView.afterUpdate()
     holder.lastState = newState
 
     // 2. Continue in base View props
@@ -116,11 +129,9 @@ public open class ${manager}: SimpleViewManager<View>() {
 
     val recyclableView = (hybridView as Any) as? RecyclableView
     if (recyclableView != null) {
-      // Recycle in it's implementation
+      // Reset the implementation while retaining the associated view and holder.
       recyclableView.prepareForRecycle()
-
-      // Maybe update the view if it changed
-      return hybridView.view
+      return preparedView
     } else {
       return null
     }
@@ -128,6 +139,13 @@ public open class ${manager}: SimpleViewManager<View>() {
 
   private fun getHybridViewHolder(view: View): HybridViewHolder? {
     return view.getTag(associated_hybrid_view_tag) as? HybridViewHolder
+  }
+
+  companion object {
+    @JvmStatic
+    fun createView(reactContext: ThemedReactContext): ${HybridTSpec} {
+      return ${viewImplementation}(reactContext)
+    }
   }
 }
   `.trim()
@@ -153,11 +171,7 @@ internal class ${stateUpdaterName} {
 }
   `.trim()
 
-  const updaterJniDescriptor = spec.config.getAndroidPackage(
-    'c++/jni',
-    'views',
-    stateUpdaterName
-  )
+  const updaterJniDescriptor = spec.config.getAndroidPackage('c++/jni', 'views', stateUpdaterName)
   const updaterJniHeaderCode = `
 ${createFileMetadataString(`J${stateUpdaterName}.hpp`)}
 
@@ -170,15 +184,15 @@ ${createFileMetadataString(`J${stateUpdaterName}.hpp`)}
 #include <fbjni/fbjni.h>
 #include <react/fabric/CoreComponentsRegistry.h>
 #include <react/fabric/StateWrapperImpl.h>
-#include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/ReactNativeCore.hpp>
 #include <NitroModules/JStateWrapper.hpp>
-#include "${JHybridTSpec}.hpp"
-#include "views/${component}.hpp"
+${declarationIncludes}
 
 namespace ${cxxNamespace} {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace react = facebook::react;
 
 class J${stateUpdaterName} final: public jni::JavaClass<J${stateUpdaterName}> {
 public:
@@ -210,28 +224,46 @@ public:
 } // namespace ${cxxNamespace}
   `.trim()
 
-  const propsUpdaterCalls = spec.properties.map((p) => {
-    const name = escapeCppName(p.name)
-    const setter = p.getSetterName('other')
+  const propsUpdaterCalls = viewProperties.map(({ property, type }) => {
+    const name = escapeCppName(property.name)
+    const setter = property.cppSetter
+    if (setter == null) {
+      throw new Error(`HybridView property ${spec.name}.${property.name} requires a setter.`)
+    }
+    const kotlinSetter = new KotlinInstanceMethod({ method: setter, accessor: { kind: 'setter', property: property } })
+    const jniParameterType = getJniCode(type.type, { context: 'parameter', fullyQualified: true })
+    const jniValue = type.getJniValue(`newProps->${name}.get()`)
+    const useNonvirtual = hybridObject.canUseNonvirtualJniCalls || kotlinSetter.needsKotlinBridge
+    const argumentsList = ['javaView']
+    let lookup: string
+    if (useNonvirtual) {
+      lookup = `${JHybridTSpec}::CxxPart::getClass()->getNonvirtualMethod`
+      argumentsList.push(`${JHybridTSpec}::CxxPart::getClass()`)
+    } else {
+      lookup = `${JHybridTSpec}::JavaPart::javaClassStatic()->getMethod`
+    }
+    argumentsList.push(jniValue)
     return `
 if (oldProps == nullptr
       ? newProps->${name}.isProvided()
       : !newProps->${name}.hasSameValue(oldProps->${name})) {
-  hybridView->${setter}(newProps->${name}.get());
+  static const auto __setter = ${lookup}<void(${jniParameterType})>("${kotlinSetter.name}");
+  __setter(${argumentsList.join(', ')});
 }
     `.trim()
   })
   const updaterJniCppCode = `
 ${createFileMetadataString(`J${stateUpdaterName}.cpp`)}
 
-#include "J${stateUpdaterName}.hpp"
-#include "views/${component}.hpp"
+${updaterIncludes}
 #include <NitroModules/NitroDefines.hpp>
 #include <react/fabric/StateWrapperImpl.h>
+#include <stdexcept>
 
 namespace ${cxxNamespace} {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace react = facebook::react;
 using ConcreteStateData = react::ConcreteState<${stateClassName}>;
 
 std::shared_ptr<const ${propsClassName}> J${stateUpdaterName}::getPropsFromStateWrapper(
@@ -264,43 +296,43 @@ void J${stateUpdaterName}::updateViewProps(jni::alias_ref<jni::JClass> /* class 
                                            jni::alias_ref<${JHybridTSpec}::JavaPart> javaView,
                                            jni::alias_ref<JStateWrapper::javaobject> newState,
                                            jni::alias_ref<JStateWrapper::javaobject> oldState) {
-  std::shared_ptr<${JHybridTSpec}> hybridView = javaView->get${JHybridTSpec}();
   std::shared_ptr<const ${propsClassName}> newProps = getPropsFromStateWrapper(newState);
   std::shared_ptr<const ${propsClassName}> oldProps = getPropsFromStateWrapper(oldState);
   if (newProps == nullptr) [[unlikely]] {
     throw std::runtime_error("Current StateWrapper doesn't contain any props!");
   }
 
-  // Update only props that differ from the previous State snapshot.
-  ${indent(propsUpdaterCalls.join('\n'), '  ')}
+  const bool hasTransactionPropChanges = oldProps == nullptr
+      ? newProps->hasAnyProvidedProps()
+      : !newProps->hasSameProps(*oldProps);
+  if (hasTransactionPropChanges) {
+    static const auto beforeUpdate = ${JHybridTSpec}::JavaPart::javaClassStatic()->getMethod<void()>("beforeUpdate");
+    static const auto afterUpdate = ${JHybridTSpec}::JavaPart::javaClassStatic()->getMethod<void()>("afterUpdate");
+    beforeUpdate(javaView);
 
-  // Update hybridRef if it changed
-  if (oldProps == nullptr
-        ? newProps->hybridRef.isProvided()
-        : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
-    // hybridRef changed - call it with new this
-    const auto& maybeFunc = newProps->hybridRef.get();
-    if (maybeFunc.has_value()) {
-      maybeFunc.value()(hybridView);
+    // Update only props that differ from the previous State snapshot.
+    ${indent(propsUpdaterCalls.join('\n'), '    ')}
+
+    if (oldProps == nullptr
+          ? newProps->hybridRef.isProvided()
+          : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
+      const auto& maybeFunc = newProps->hybridRef.get();
+      if (maybeFunc.has_value()) {
+        auto hybridView = javaView->get${JHybridTSpec}();
+        maybeFunc.value().callAndForget(hybridView);
+      }
     }
+
+    afterUpdate(javaView);
   }
 }
 
 } // namespace ${cxxNamespace}
 `.trim()
 
-  addJNINativeRegistration({
-    namespace: cxxNamespace,
-    className: `J${stateUpdaterName}`,
-    import: {
-      name: `views/J${stateUpdaterName}.hpp`,
-      space: 'user',
-      language: 'c++',
-    },
-  })
-
   return [
     ...cppFiles,
+    ...propertyFiles,
     {
       content: viewManagerCode,
       language: 'kotlin',
@@ -318,9 +350,10 @@ void J${stateUpdaterName}::updateViewProps(jni::alias_ref<jni::JClass> /* class 
     {
       content: updaterJniHeaderCode,
       language: 'c++',
-      name: `J${stateUpdaterName}.hpp`,
+      name: `views/J${stateUpdaterName}.hpp`,
       platform: 'android',
-      subdirectory: ['views'],
+      subdirectory: [],
+      headerVisibility: 'private',
     },
     {
       content: updaterJniCppCode,

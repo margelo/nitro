@@ -5,22 +5,35 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_Person_Car.hpp"
+#include <NitroTest/private/JVariant_Person_Car.hpp>
+#include <NitroTest/private/JPerson.hpp>
+#include <NitroTest/private/JCar.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_Person_Car to std::variant<Person, Car>
-   */
-  std::variant<Person, Car> JVariant_Person_Car::toCpp() const {
-    if (isInstanceOf(JVariant_Person_Car_impl::First::javaClassStatic())) {
-      // It's a `Person`
-      auto jniValue = static_cast<const JVariant_Person_Car_impl::First*>(this)->getValue();
-      return jniValue->toCpp();
-    } else if (isInstanceOf(JVariant_Person_Car_impl::Second::javaClassStatic())) {
-      // It's a `Car`
-      auto jniValue = static_cast<const JVariant_Person_Car_impl::Second*>(this)->getValue();
-      return jniValue->toCpp();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_Person_Car::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_Person_Car> JVariant_Person_Car_impl::First::create(jni::alias_ref<JPerson> value) {
+    static const auto method = JVariant_Person_Car::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Person_Car>(jni::alias_ref<JPerson>)>("createFirst");
+    return method(JVariant_Person_Car::javaClassStatic(), value);
+  }
+
+  JVariant_Person_Car_impl::First::Value JVariant_Person_Car_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JPerson>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Person_Car> JVariant_Person_Car_impl::Second::create(jni::alias_ref<JCar> value) {
+    static const auto method = JVariant_Person_Car::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Person_Car>(jni::alias_ref<JCar>)>("createSecond");
+    return method(JVariant_Person_Car::javaClassStatic(), value);
+  }
+
+  JVariant_Person_Car_impl::Second::Value JVariant_Person_Car_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<JCar>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

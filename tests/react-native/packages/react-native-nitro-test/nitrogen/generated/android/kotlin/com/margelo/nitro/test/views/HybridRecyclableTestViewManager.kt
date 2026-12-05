@@ -15,6 +15,7 @@ import com.facebook.react.uimanager.ThemedReactContext
 import com.margelo.nitro.R.id.associated_hybrid_view_tag
 import com.margelo.nitro.views.RecyclableView
 import com.margelo.nitro.test.*
+import com.margelo.nitro.test.HybridRecyclableTestView
 
 /**
  * Represents the React Native `ViewManager` for the "RecyclableTestView" Nitro HybridView.
@@ -24,7 +25,7 @@ public open class HybridRecyclableTestViewManager: SimpleViewManager<View>() {
    * Represents the View and its last state snapshot (mutable)
    */
   private class HybridViewHolder(
-    val hybridView: HybridRecyclableTestView,
+    val hybridView: HybridRecyclableTestViewSpec,
     var lastState: StateWrapper? = null,
   )
 
@@ -36,11 +37,11 @@ public open class HybridRecyclableTestViewManager: SimpleViewManager<View>() {
   }
 
   override fun getName(): String {
-    return "RecyclableTestView"
+    return "test.RecyclableTestView"
   }
 
   override fun createViewInstance(reactContext: ThemedReactContext): View {
-    val hybridView = HybridRecyclableTestView(reactContext)
+    val hybridView = createView(reactContext)
     val view = hybridView.view
     view.setTag(associated_hybrid_view_tag, HybridViewHolder(hybridView))
     return view
@@ -54,9 +55,7 @@ public open class HybridRecyclableTestViewManager: SimpleViewManager<View>() {
     val newState = stateWrapper
 
     // 1. Update each prop individually
-    hybridView.beforeUpdate()
     HybridRecyclableTestViewStateUpdater.updateViewProps(hybridView, newState, oldState)
-    hybridView.afterUpdate()
     holder.lastState = newState
 
     // 2. Continue in base View props
@@ -80,11 +79,9 @@ public open class HybridRecyclableTestViewManager: SimpleViewManager<View>() {
 
     val recyclableView = (hybridView as Any) as? RecyclableView
     if (recyclableView != null) {
-      // Recycle in it's implementation
+      // Reset the implementation while retaining the associated view and holder.
       recyclableView.prepareForRecycle()
-
-      // Maybe update the view if it changed
-      return hybridView.view
+      return preparedView
     } else {
       return null
     }
@@ -92,5 +89,12 @@ public open class HybridRecyclableTestViewManager: SimpleViewManager<View>() {
 
   private fun getHybridViewHolder(view: View): HybridViewHolder? {
     return view.getTag(associated_hybrid_view_tag) as? HybridViewHolder
+  }
+
+  companion object {
+    @JvmStatic
+    fun createView(reactContext: ThemedReactContext): HybridRecyclableTestViewSpec {
+      return HybridRecyclableTestView(reactContext)
+    }
   }
 }

@@ -5,22 +5,36 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_WeirdNumbersEnum_Boolean.hpp"
+#include <NitroTest/private/JVariant_WeirdNumbersEnum_Boolean.hpp>
+#include <NitroTest/private/JWeirdNumbersEnum.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_WeirdNumbersEnum_Boolean to std::variant<WeirdNumbersEnum, bool>
-   */
-  std::variant<WeirdNumbersEnum, bool> JVariant_WeirdNumbersEnum_Boolean::toCpp() const {
-    if (isInstanceOf(JVariant_WeirdNumbersEnum_Boolean_impl::First::javaClassStatic())) {
-      // It's a `WeirdNumbersEnum`
-      auto jniValue = static_cast<const JVariant_WeirdNumbersEnum_Boolean_impl::First*>(this)->getValue();
-      return jniValue->toCpp();
-    } else if (isInstanceOf(JVariant_WeirdNumbersEnum_Boolean_impl::Second::javaClassStatic())) {
-      // It's a `bool`
-      auto jniValue = static_cast<const JVariant_WeirdNumbersEnum_Boolean_impl::Second*>(this)->getValue();
-      return static_cast<bool>(jniValue);
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_WeirdNumbersEnum_Boolean::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_WeirdNumbersEnum_Boolean> JVariant_WeirdNumbersEnum_Boolean_impl::First::create(jni::alias_ref<JWeirdNumbersEnum> value) {
+    static const auto method = JVariant_WeirdNumbersEnum_Boolean::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_WeirdNumbersEnum_Boolean>(jni::alias_ref<JWeirdNumbersEnum>)>("createFirst");
+    return method(JVariant_WeirdNumbersEnum_Boolean::javaClassStatic(), value);
+  }
+
+  JVariant_WeirdNumbersEnum_Boolean_impl::First::Value JVariant_WeirdNumbersEnum_Boolean_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JWeirdNumbersEnum>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_WeirdNumbersEnum_Boolean> JVariant_WeirdNumbersEnum_Boolean_impl::Second::create(jboolean value) {
+    static const auto method = JVariant_WeirdNumbersEnum_Boolean::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_WeirdNumbersEnum_Boolean>(jboolean)>("createSecond");
+    return method(JVariant_WeirdNumbersEnum_Boolean::javaClassStatic(), value);
+  }
+
+  JVariant_WeirdNumbersEnum_Boolean_impl::Second::Value JVariant_WeirdNumbersEnum_Boolean_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jboolean>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

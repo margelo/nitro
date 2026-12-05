@@ -7,40 +7,37 @@
 
 #pragma once
 
-#include "ArrayBuffer.hpp"
+#include "JNIGlobalRef.hpp"
+#include <NitroModules/ArrayBuffer.hpp>
 #include <fbjni/ByteBuffer.h>
 #include <fbjni/fbjni.h>
 
 namespace margelo::nitro {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace jsi = facebook::jsi;
 
 /**
  * Represents an `ArrayBuffer` that holds a `ByteBuffer`.
  */
-class ByteBufferArrayBuffer final : public ArrayBuffer {
+class ByteBufferArrayBuffer final : public jsi::MutableBuffer {
 public:
-  explicit ByteBufferArrayBuffer(const jni::alias_ref<jni::JByteBuffer>& byteBuffer) : _byteBuffer(jni::make_global(byteBuffer)) {
+  explicit ByteBufferArrayBuffer(const jni::alias_ref<jni::JByteBuffer>& byteBuffer)
+      : _byteBuffer(jni::make_global(byteBuffer)), _data(byteBuffer->getDirectBytes()), _size(byteBuffer->getDirectSize()) {
     _byteBuffer->order(jni::JByteOrder::nativeOrder());
   }
 
   ~ByteBufferArrayBuffer() {
     // Hermes GC can destroy JS objects on a non-JNI Thread.
-    jni::ThreadScope::WithClassLoader([&] { _byteBuffer.reset(); });
+    resetGlobalRef(_byteBuffer);
   }
 
 public:
   [[nodiscard]] uint8_t* data() override {
-    return _byteBuffer->getDirectBytes();
+    return _data;
   }
   [[nodiscard]] size_t size() const override {
-    return _byteBuffer->getDirectSize();
-  }
-  [[nodiscard]] bool isOwner() const noexcept override {
-    return _byteBuffer != nullptr && _byteBuffer->isDirect();
-  }
-  [[nodiscard]] size_t getExternalMemorySize() const override {
-    return isOwner() ? size() : 0;
+    return _size;
   }
 
 public:
@@ -50,6 +47,10 @@ public:
 
 private:
   jni::global_ref<jni::JByteBuffer> _byteBuffer;
+  // Direct storage stays valid while _byteBuffer is retained. Read it without
+  // JNI so owning ArrayBuffers can be used from unattached native workers.
+  uint8_t* _data;
+  size_t _size;
 };
 
 } // namespace margelo::nitro

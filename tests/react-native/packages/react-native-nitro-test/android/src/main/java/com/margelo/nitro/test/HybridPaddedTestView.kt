@@ -13,6 +13,8 @@ import com.facebook.react.uimanager.ThemedReactContext
 class HybridPaddedTestView(
   context: ThemedReactContext,
 ) : HybridPaddedTestViewSpec() {
+  companion object : HybridPaddedTestViewSpec.Companion {}
+
   override val view =
     FrameLayout(context).apply {
       val content = View(context).apply { setBackgroundColor(Color.BLUE) }

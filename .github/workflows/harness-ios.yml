@@ -1,7 +1,9 @@
 name: Harness iOS
 
 concurrency:
-  group: harness-ios-${{ inputs.ref && github.run_id || github.ref }}
+  group:
+    harness-ios-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref_name != 'main' && github.ref ||
+    github.run_id }}
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 on:
@@ -14,23 +16,25 @@ on:
   workflow_dispatch:
     inputs:
       device_model:
-        description: "iOS Simulator device model"
+        description: 'iOS Simulator device model'
         required: false
-        default: "iPhone 17 Pro"
+        default: 'iPhone 18 Pro'
         type: string
       ios_version:
-        description: "iOS version"
+        description: 'iOS version'
         required: false
-        default: "26.5"
+        default: '27.0'
         type: string
       xcode_version:
-        description: "Xcode version"
+        description: 'Xcode version, or default for the selected Xcode'
         required: false
-        default: "26.5"
+        default: '27.1'
         type: string
   pull_request:
     paths:
       - '.github/workflows/harness-ios.yml'
+      - 'Package.swift'
+      - 'Package.resolved'
       - 'packages/nitro-core/**'
       - 'packages/nitrogen/**'
       - 'packages/react-native-nitro-modules/**'
@@ -40,22 +44,20 @@ on:
       - 'scripts/set-version.mjs'
       - 'package.json'
       - 'bun.lock'
-      - 'bunfig.toml'
       - 'scripts/releases/**'
       - 'config/**'
 
 env:
   # Device configuration - can be overridden by workflow_dispatch inputs
-  DEVICE_MODEL: ${{ github.event.inputs.device_model || 'iPhone 17 Pro' }}
-  IOS_VERSION: ${{ github.event.inputs.ios_version || '26.5' }}
-  XCODE_VERSION: ${{ github.event.inputs.xcode_version || '26.5' }}
-  DEVELOPER_DIR: /Applications/Xcode_${{ github.event.inputs.xcode_version || '26.5' }}.app/Contents/Developer
+  DEVICE_MODEL: ${{ github.event.inputs.device_model || 'iPhone 18 Pro' }}
+  IOS_VERSION: ${{ github.event.inputs.ios_version || '27.0' }}
+  XCODE_VERSION: ${{ github.event.inputs.xcode_version || '27.1' }}
   HARNESS_DEBUG: 1
 
 jobs:
   harness_ios_new:
     name: Harness iOS
-    runs-on: macOS-26
+    runs-on: xcode-27
     steps:
       - uses: actions/checkout@v7
         with:
@@ -69,61 +71,69 @@ jobs:
       - name: Install npm dependencies (bun)
         run: bun install --frozen-lockfile
 
+      - name: Check Harness app detection
+        run: bun test tests/react-native/apps/example/harness-apple.test.mjs
+
       - name: Generate test bindings
         run: bun specs
 
-      - name: Install Ccache
-        uses: hendrikmuhs/ccache-action@v1.2
-        with:
-          max-size: 1.5G
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-Default-ccache-example-ios
-      - name: Setup ccache behavior
+      - name: Select Xcode
         run: |
-          {
-            echo "CCACHE_SLOPPINESS=clang_index_store,file_stat_matches,include_file_ctime,include_file_mtime,ivfsoverlay,pch_defines,modules,system_headers,time_macros"
-            echo "CCACHE_FILECLONE=true"
-            echo "CCACHE_DEPEND=true"
-            echo "CCACHE_INODECACHE=true"
-          } >> "$GITHUB_ENV"
+          if [ "$XCODE_VERSION" = "default" ]; then
+            sudo xcode-select -s /Applications/Xcode.app/Contents/Developer
+          else
+            sudo xcode-select -s "/Applications/Xcode_${XCODE_VERSION}.app/Contents/Developer"
+          fi
+          xcodebuild -version
+          xcrun swift --version
 
-      - name: Setup Ruby (bundle)
-        uses: ruby/setup-ruby@v1
+      - name: Read native build cache inputs
+        id: native
+        run: |
+          toolchain=$(xcodebuild -version | shasum -a 256 | cut -d ' ' -f 1)
+          echo "toolchain=$toolchain" >> "$GITHUB_OUTPUT"
+
+      - name: Restore React Native and Hermes downloads
+        id: downloads-cache
+        uses: actions/cache/restore@v6
         with:
-          ruby-version: 2.7.2
-          bundler-cache: true
-          working-directory: tests/react-native/apps/example
+          path: ~/Library/Caches/ReactNative
+          key: react-native-downloads-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('bun.lock') }}
 
-      - name: Select Xcode ${{ env.XCODE_VERSION }}
-        run: sudo xcode-select -s "/Applications/Xcode_${{ env.XCODE_VERSION }}.app/Contents/Developer"
-
-      - name: Restore Pods cache
-        uses: actions/cache@v6
+      - name: Restore compilation cache
+        id: native-cache
+        uses: actions/cache/restore@v6
         with:
-          path: tests/react-native/apps/example/ios/Pods
-          key: ${{ runner.os }}-${{ runner.arch }}-pods-${{ hashFiles('bun.lock', 'tests/react-native/apps/example/Gemfile.lock', 'tests/react-native/apps/example/ios/Podfile.lock') }}
+          path: |
+            tests/react-native/apps/example/ios/build/CompilationCache.noindex
+            tests/react-native/apps/example/ios/build/SourcePackages
+          key: react-native-ios-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.native.outputs.toolchain }}-${{ inputs.ref || github.sha }}
           restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-pods-
-      - name: Install Pods
+            react-native-ios-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.native.outputs.toolchain }}-
+
+      - name: Resolve Swift packages
         working-directory: tests/react-native/apps/example
-        run: bun pods
+        run: bun spm
 
-      - name: Restore DerivedData cache
-        uses: actions/cache@v6
+      - name: Save React Native and Hermes downloads
+        if: >-
+          steps.downloads-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/v1')
+        uses: actions/cache/save@v6
         with:
-          path: tests/react-native/apps/example/ios/build
-          key: ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-Default-dd-${{ hashFiles('bun.lock', 'tests/react-native/apps/example/Gemfile.lock', 'tests/react-native/apps/example/ios/Podfile.lock') }}
-          restore-keys: |
-            ${{ runner.os }}-${{ runner.arch }}-xcode${{ env.XCODE_VERSION }}-Default-dd-
+          path: ~/Library/Caches/ReactNative
+          key: ${{ steps.downloads-cache.outputs.cache-primary-key }}
 
       - name: Build React Native iOS app
         working-directory: tests/react-native/apps/example/ios
         run: |
           set -o pipefail
           xcodebuild \
-            C_COMPILER_LAUNCHER="$(command -v ccache)" \
-            CLANG_ENABLE_EXPLICIT_MODULES_WITH_COMPILER_LAUNCHER=YES \
-            -derivedDataPath build -UseModernBuildSystem=YES \
-            -workspace NitroExample.xcworkspace \
+            COMPILATION_CACHE_ENABLE_CACHING=YES \
+            COMPILATION_CACHE_ENABLE_DIAGNOSTIC_REMARKS=YES \
+            COMPILATION_CACHE_LIMIT_SIZE=512M \
+            -derivedDataPath build \
+            -project NitroExample.xcodeproj \
             -scheme NitroExample \
             -sdk iphonesimulator \
             -configuration Debug \
@@ -133,16 +143,28 @@ jobs:
             build \
             CODE_SIGNING_ALLOWED=NO | xcbeautify --renderer github-actions
 
+      - name: Save compilation cache
+        if: >-
+          steps.native-cache.outputs.cache-hit != 'true' && github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' ||
+          github.ref == 'refs/heads/v1')
+        uses: actions/cache/save@v6
+        with:
+          path: |
+            tests/react-native/apps/example/ios/build/CompilationCache.noindex
+            tests/react-native/apps/example/ios/build/SourcePackages
+          key: ${{ steps.native-cache.outputs.cache-primary-key }}
+
       - name: Install Watchman
         run: brew install watchman
 
       - name: Run Harness E2E tests
-        uses: callstackincubator/react-native-harness@v1.5.0
+        uses: callstackincubator/react-native-harness@v1.7.0
         with:
           runner: ios
           projectRoot: tests/react-native/apps/example
           app: ios/build/Build/Products/Debug-iphonesimulator/NitroExample.app
           packageManager: bun
+          cacheSavePolicy: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v1') && 'always' || 'never' }}
 
       - name: Print native crash reports
         if: failure()

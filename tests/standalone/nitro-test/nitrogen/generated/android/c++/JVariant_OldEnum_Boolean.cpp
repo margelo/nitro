@@ -5,22 +5,36 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_OldEnum_Boolean.hpp"
+#include <NitroTest/private/JVariant_OldEnum_Boolean.hpp>
+#include <NitroTest/private/JOldEnum.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_OldEnum_Boolean to std::variant<OldEnum, bool>
-   */
-  std::variant<OldEnum, bool> JVariant_OldEnum_Boolean::toCpp() const {
-    if (isInstanceOf(JVariant_OldEnum_Boolean_impl::First::javaClassStatic())) {
-      // It's a `OldEnum`
-      auto jniValue = static_cast<const JVariant_OldEnum_Boolean_impl::First*>(this)->getValue();
-      return jniValue->toCpp();
-    } else if (isInstanceOf(JVariant_OldEnum_Boolean_impl::Second::javaClassStatic())) {
-      // It's a `bool`
-      auto jniValue = static_cast<const JVariant_OldEnum_Boolean_impl::Second*>(this)->getValue();
-      return static_cast<bool>(jniValue);
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_OldEnum_Boolean::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_OldEnum_Boolean> JVariant_OldEnum_Boolean_impl::First::create(jni::alias_ref<JOldEnum> value) {
+    static const auto method = JVariant_OldEnum_Boolean::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_OldEnum_Boolean>(jni::alias_ref<JOldEnum>)>("createFirst");
+    return method(JVariant_OldEnum_Boolean::javaClassStatic(), value);
+  }
+
+  JVariant_OldEnum_Boolean_impl::First::Value JVariant_OldEnum_Boolean_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JOldEnum>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_OldEnum_Boolean> JVariant_OldEnum_Boolean_impl::Second::create(jboolean value) {
+    static const auto method = JVariant_OldEnum_Boolean::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_OldEnum_Boolean>(jboolean)>("createSecond");
+    return method(JVariant_OldEnum_Boolean::javaClassStatic(), value);
+  }
+
+  JVariant_OldEnum_Boolean_impl::Second::Value JVariant_OldEnum_Boolean_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jboolean>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

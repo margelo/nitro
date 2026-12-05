@@ -1,20 +1,51 @@
-import type { SourceFile } from '../syntax/SourceFile.js'
+import type { SourceFile, SourceImport } from '../syntax/SourceFile.js'
 import type { HybridObjectSpec } from '../syntax/HybridObjectSpec.js'
 import { createIndentation, indent } from '../utils.js'
-import {
-  createFileMetadataString,
-  escapeCppName,
-  isNotDuplicate,
-} from '../syntax/helpers.js'
+import { createFileMetadataString, escapeCppName } from '../syntax/helpers.js'
 import { getHybridObjectName } from '../syntax/getHybridObjectName.js'
-import { includeHeader } from '../syntax/c++/includeNitroHeader.js'
-import { createHostComponentJs } from './createHostComponentJs.js'
+import { getImportsCode } from '../syntax/getImportCode.js'
 import { Property } from '../syntax/Property.js'
-import { FunctionType } from '../syntax/types/FunctionType.js'
+import { CallbackType } from '../syntax/types/CallbackType.js'
 import { VoidType } from '../syntax/types/VoidType.js'
-import { HybridObjectType } from '../syntax/types/HybridObjectType.js'
+import { AnyHybridObjectType } from '../syntax/types/AnyHybridObjectType.js'
 import { NamedWrappingType } from '../syntax/types/NamedWrappingType.js'
 import { OptionalType } from '../syntax/types/OptionalType.js'
+import type { NitroConfig } from '../config/NitroConfig.js'
+import type { Platform } from '../getPlatformSpecs.js'
+import type { Type } from '../syntax/types/Type.js'
+
+export function getHybridViewComponentName(spec: HybridObjectSpec): string {
+  return spec.config.getHybridClassRegistryName(spec.name)
+}
+
+interface HybridViewProperty {
+  readonly property: Property
+  readonly config: NitroConfig
+}
+
+export interface HybridViewPropertyStorage extends HybridViewProperty {
+  readonly type: Type
+}
+
+interface HybridViewComponentOptions {
+  readonly platform: Platform
+  readonly properties: readonly HybridViewPropertyStorage[]
+  readonly imports?: SourceImport[]
+}
+
+/** Inherited React props retain the native module that declares their setters. */
+export function getHybridViewProperties(spec: HybridObjectSpec): HybridViewProperty[] {
+  const properties = new Map<string, HybridViewProperty>()
+  for (const base of spec.baseTypes) {
+    for (const inherited of getHybridViewProperties(base)) {
+      properties.set(inherited.property.name, inherited)
+    }
+  }
+  for (const property of spec.properties) {
+    properties.set(property.name, { property: property, config: spec.config })
+  }
+  return [...properties.values()].filter(({ property }) => !property.isReadonly)
+}
 
 interface ViewComponentNames {
   propsClassName: `${string}Props`
@@ -26,9 +57,7 @@ interface ViewComponentNames {
   manager: `${string}Manager`
 }
 
-export function getViewComponentNames(
-  spec: HybridObjectSpec
-): ViewComponentNames {
+export function getViewComponentNames(spec: HybridObjectSpec): ViewComponentNames {
   const name = getHybridObjectName(spec.name)
   return {
     propsClassName: `${name.HybridT}Props`,
@@ -41,56 +70,53 @@ export function getViewComponentNames(
   }
 }
 
-function getHybridRefProperty(spec: HybridObjectSpec): Property {
-  const hybrid = new HybridObjectType(spec)
-  const type = new FunctionType(new VoidType(), [
-    new NamedWrappingType('ref', hybrid),
-  ])
+function getHybridRefProperty(): Property {
+  const hybrid = new AnyHybridObjectType()
+  const type = new CallbackType(new VoidType(), [new NamedWrappingType('ref', hybrid)])
   return new Property('hybridRef', new OptionalType(type), false)
 }
 
 export function createViewComponentShadowNodeFiles(
-  spec: HybridObjectSpec
+  spec: HybridObjectSpec,
+  { platform, properties: viewProperties, imports: additionalImports = [] }: HybridViewComponentOptions
 ): SourceFile[] {
   if (!spec.isHybridView) {
-    throw new Error(
-      `Cannot create View Component ShadowNode code for ${spec.name} - it's not a HybridView!`
-    )
+    throw new Error(`Cannot create View Component ShadowNode code for ${spec.name} - it's not a HybridView!`)
   }
 
-  const { T, HybridT } = getHybridObjectName(spec.name)
-  const {
-    propsClassName,
-    stateClassName,
-    nameVariable,
-    shadowNodeClassName,
-    descriptorClassName,
-    component,
-  } = getViewComponentNames(spec)
+  const { HybridT } = getHybridObjectName(spec.name)
+  const { propsClassName, stateClassName, nameVariable, shadowNodeClassName, descriptorClassName, component } = getViewComponentNames(spec)
 
   const namespace = spec.config.getCxxNamespace('c++', 'views')
 
-  const props = [...spec.properties, getHybridRefProperty(spec)]
+  const hybridRef = getHybridRefProperty()
+  const props: readonly HybridViewPropertyStorage[] = [
+    ...viewProperties,
+    { property: hybridRef, config: spec.config, type: hybridRef.type },
+  ]
   const properties = props.map(
-    (p) =>
-      `nitro::ReactProp<${p.type.getCode('c++')}> ${escapeCppName(p.name)};`
+    ({ property, type }) => `nitro::ReactProp<${type.getCode('c++', { context: 'property' })}> ${escapeCppName(property.name)};`
   )
-  const filterCases = props.map(
-    (prop) => `case hashString("${prop.name}"): return true;`
-  )
-  const comparisons = props.map((prop) => {
+  const filterCases = props.map(({ property }) => `case hashString("${property.name}"): return true;`)
+  const comparisons = props.map(({ property: prop }) => {
     const name = escapeCppName(prop.name)
     return `${name}.hasSameValue(other.${name})`
   })
-  const providedChecks = props.map((prop) => {
+  const providedChecks = props.map(({ property: prop }) => {
     const name = escapeCppName(prop.name)
     return `${name}.isProvided()`
   })
-  const includes = props
-    .flatMap((p) =>
-      p.getRequiredImports('c++').map((i) => includeHeader(i, true))
-    )
-    .filter(isNotDuplicate)
+  const imports = [...additionalImports, ...props.flatMap(({ type }) => type.getRequiredImports('c++'))]
+  const includes = getImportsCode(imports, 'implementation')
+  const componentHeaderImport = getImportsCode([
+    {
+      language: 'c++',
+      declaration: spec.config.getCxxHeader(`views/${component}.hpp`, 'private'),
+    },
+  ])
+  const componentName = getHybridViewComponentName(spec)
+  const comparisonsCode = comparisons.join(' &&\n             ')
+  const providedChecksCode = providedChecks.join(' ||\n             ')
 
   // .hpp code
   const shadowIndent = createIndentation(shadowNodeClassName.length)
@@ -99,20 +125,24 @@ ${createFileMetadataString(`${component}.hpp`)}
 
 #pragma once
 
+#include <NitroModules/ReactNativeCore.hpp>
 #include <NitroModules/ReactProp.hpp>
 #include <NitroModules/ViewComponentDescriptor.hpp>
 #include <NitroModules/ViewPropsHolderState.hpp>
+#if __has_include(<React/View.h>)
+#include <React/View.h>
+#else
 #include <react/renderer/components/view/ConcreteViewShadowNode.h>
 #include <react/renderer/components/view/ViewProps.h>
-#include <react/renderer/core/PropsParserContext.h>
-#include <react/renderer/core/RawProps.h>
+#endif
 
 #include <string>
 
-${includes.join('\n')}
+${includes}
 
 namespace ${namespace} {
 
+  using namespace margelo;
   using namespace facebook;
 
   /**
@@ -135,12 +165,12 @@ namespace ${namespace} {
 
     [[nodiscard]]
     bool hasSameProps(const ${propsClassName}& other) const noexcept {
-      return ${comparisons.join(' &&\n             ')};
+      return ${comparisonsCode};
     }
 
     [[nodiscard]]
     bool hasAnyProvidedProps() const noexcept {
-      return ${providedChecks.join(' ||\n             ')};
+      return ${providedChecksCode};
     }
 
   private:
@@ -172,9 +202,9 @@ namespace ${namespace} {
 
   const propInitializers = [
     'react::ViewProps(context, sourceProps, rawProps, filterObjectKeys)',
-    ...props.map((prop) => {
+    ...props.map(({ property: prop, type: storageType }) => {
       const name = escapeCppName(prop.name)
-      const type = prop.type.getCode('c++')
+      const type = storageType.getCode('c++', { context: 'property' })
       return `${name}(nitro::ReactProp<${type}>::fromRawValue("${spec.name}", "${prop.name}", rawProps, sourceProps.${name}))`
     }),
   ]
@@ -182,7 +212,7 @@ namespace ${namespace} {
   const componentCode = `
 ${createFileMetadataString(`${component}.cpp`)}
 
-#include "${component}.hpp"
+${componentHeaderImport}
 
 #include <NitroModules/NitroHash.hpp>
 #include <NitroModules/RawPropsCompat.hpp>
@@ -190,9 +220,10 @@ ${createFileMetadataString(`${component}.cpp`)}
 
 namespace ${namespace} {
 
+  using namespace margelo;
   using namespace facebook;
 
-  extern const char ${nameVariable}[] = "${T}";
+  extern const char ${nameVariable}[] = "${componentName}";
 
   ${propsClassName}::${propsClassName}(const react::PropsParserContext& context,
   ${ctorIndent}   const ${propsClassName}& sourceProps,
@@ -215,21 +246,20 @@ namespace ${namespace} {
 
   const files: SourceFile[] = [
     {
-      name: `${component}.hpp`,
+      name: `views/${component}.hpp`,
       content: componentHeaderCode,
       language: 'c++',
-      platform: 'shared',
-      subdirectory: ['views'],
+      platform: platform,
+      subdirectory: [],
+      headerVisibility: 'private',
     },
     {
       name: `${component}.cpp`,
       content: componentCode,
       language: 'c++',
-      platform: 'shared',
+      platform: platform,
       subdirectory: ['views'],
     },
   ]
-  const jsFiles = createHostComponentJs(spec)
-  files.push(...(jsFiles as unknown as SourceFile[]))
   return files
 }

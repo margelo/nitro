@@ -1,203 +1,96 @@
 import { NitroConfig } from '../../config/NitroConfig.js'
-import { createCppHybridObjectRegistration } from '../../syntax/c++/CppHybridObjectRegistration.js'
-import { includeHeader } from '../../syntax/c++/includeNitroHeader.js'
-import {
-  createFileMetadataString,
-  isNotDuplicate,
-} from '../../syntax/helpers.js'
-import { getJNINativeRegistrations } from '../../syntax/kotlin/JNINativeRegistrations.js'
-import { createJNIHybridObjectRegistration } from '../../syntax/kotlin/KotlinHybridObjectRegistration.js'
-import type { SourceFile, SourceImport } from '../../syntax/SourceFile.js'
+import { getImportCode, getImportsCode } from '../../syntax/getImportCode.js'
+import { createFileMetadataString, isNotDuplicate } from '../../syntax/helpers.js'
+import type { HybridObjectSpec } from '../../syntax/HybridObjectSpec.js'
+import type { SourceFile } from '../../syntax/SourceFile.js'
+import type { JNINativeRegistration } from '../../syntax/kotlin/types/KotlinType.js'
 import { indent } from '../../utils.js'
-import { getBuildingWithGeneratedCmakeDefinition } from './createCMakeExtension.js'
+import { createHybridClassRegistration } from '../createHybridClassRegistration.js'
 
-export function createHybridObjectIntializer(): SourceFile[] {
-  const cxxNamespace = NitroConfig.current.getCxxNamespace('c++')
-  const cppLibName = NitroConfig.current.getAndroidCxxLibName()
-  const javaNamespace = NitroConfig.current.getAndroidPackage('java/kotlin')
-  const autolinkingClassName = `${NitroConfig.current.getAndroidCxxLibName()}OnLoad`
+interface HybridObjectInitializerOptions {
+  specs: readonly HybridObjectSpec[]
+  jniNativeRegistrations: readonly JNINativeRegistration[]
+}
 
-  const jniRegistrations = getJNINativeRegistrations()
-    .map((r) => `${r.namespace}::${r.className}::registerNatives();`)
+export function createHybridObjectInitializer({ specs, jniNativeRegistrations }: HybridObjectInitializerOptions): SourceFile[] {
+  const config = NitroConfig.current
+  const namespace = config.getCxxNamespace('c++')
+  const library = config.getAndroidCxxLibName()
+  const name = `${library}OnLoad`
+  const registrations = specs.map(createHybridClassRegistration)
+  const includes = getImportsCode(
+    [...jniNativeRegistrations.map((native) => native.import), ...registrations.flatMap((registration) => registration.imports)],
+    'implementation'
+  )
+  const nativeRegistrations = jniNativeRegistrations
+    .map((native) => `${native.namespace.join('::')}::${native.className}::registerNatives();`)
     .filter(isNotDuplicate)
+  const classRegistrations = registrations.map((registration) => registration.registration)
+  const headerCode = `
+${createFileMetadataString(`${name}.hpp`)}
 
-  const autolinkedHybridObjects =
-    NitroConfig.current.getAutolinkedHybridObjects()
+#pragma once
 
-  const cppHybridObjectImports: SourceImport[] = []
-  const cppRegistrations: string[] = []
-  const cppDefinitions: string[] = []
-  for (const hybridObjectName of Object.keys(autolinkedHybridObjects)) {
-    const implementation =
-      NitroConfig.current.getAndroidAutolinkedImplementation(hybridObjectName)
-    if (implementation == null) {
-      continue
-    }
-
-    switch (implementation.language) {
-      case 'c++': {
-        // Autolink a C++ HybridObject!
-        const { cppCode, requiredImports } = createCppHybridObjectRegistration({
-          hybridObjectName: hybridObjectName,
-          cppClassName: implementation.implementationClassName,
-        })
-        cppHybridObjectImports.push(...requiredImports)
-        cppRegistrations.push(cppCode)
-        break
-      }
-      case 'kotlin': {
-        // Autolink a Kotlin HybridObject through JNI/C++!
-        const { cppCode, cppDefinition, requiredImports } =
-          createJNIHybridObjectRegistration({
-            hybridObjectName: hybridObjectName,
-            jniClassName: implementation.implementationClassName,
-          })
-        cppHybridObjectImports.push(...requiredImports)
-        cppDefinitions.push(cppDefinition)
-        cppRegistrations.push(cppCode)
-        break
-      }
-      default:
-        throw new Error(
-          `The HybridObject "${hybridObjectName}" cannot be autolinked on Android - Language "${implementation.language}" is not supported on Android!`
-        )
-    }
-  }
-
-  const buildingWithDefinition = getBuildingWithGeneratedCmakeDefinition()
-
-  const includes = [
-    ...getJNINativeRegistrations().map((r) => includeHeader(r.import)),
-    ...cppHybridObjectImports.map((i) => includeHeader(i)),
-  ]
-    .filter(isNotDuplicate)
-    .join('\n')
-
-  const hppCode = `
-${createFileMetadataString(`${autolinkingClassName}.hpp`)}
-
-#include <jni.h>
-#include <functional>
-#include <NitroModules/NitroDefines.hpp>
-
-namespace ${cxxNamespace} {
-
-  [[deprecated("Use registerNatives() instead.")]]
-  int initialize(JavaVM* vm);
-
-  /**
-   * Register the native (C++) part of ${cppLibName}, and autolinks all Hybrid Objects.
-   * Call this in your \`JNI_OnLoad\` function (probably inside \`cpp-adapter.cpp\`),
-   * inside a \`facebook::jni::initialize(vm, ...)\` call.
-   * Example:
-   * \`\`\`cpp (cpp-adapter.cpp)
-   * JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
-   *   return facebook::jni::initialize(vm, []() {
-   *     // register all ${cppLibName} HybridObjects
-   *     ${cxxNamespace}::registerNatives();
-   *     // any other custom registrations go here.
-   *   });
-   * }
-   * \`\`\`
-   */
+namespace ${namespace} {
+  // Call inside facebook::jni::initialize() from JNI_OnLoad.
   void registerAllNatives();
+}
+`.trim()
+  const implementationCode = `
+${createFileMetadataString(`${name}.cpp`)}
 
-} // namespace ${cxxNamespace}
-
-    `
-  const cppCode = `
-${createFileMetadataString(`${autolinkingClassName}.cpp`)}
-
-#ifndef ${buildingWithDefinition}
-#error ${autolinkingClassName}.cpp is not being built with the autogenerated CMakeLists.txt project. Is a different CMakeLists.txt building this?
-#endif
-
-#include "${autolinkingClassName}.hpp"
-
-#include <jni.h>
-#include <fbjni/fbjni.h>
-#include <NitroModules/HybridObjectRegistry.hpp>
-
+${getImportCode({ language: 'c++', declaration: config.getCxxHeader(`${name}.hpp`, 'private') })}
+#include <NitroModules/HybridClassRegistry.hpp>
 ${includes}
 
-namespace ${cxxNamespace} {
+namespace ${namespace} {
+  void registerAllNatives() {
+    ${indent(nativeRegistrations.join('\n'), '    ')}
 
-int initialize(JavaVM* vm) {
-  return facebook::jni::initialize(vm, []() {
-    ::${cxxNamespace}::registerAllNatives();
-  });
+    ${indent(classRegistrations.join('\n'), '    ')}
+  }
 }
-
-${cppDefinitions.join('\n')}
-
-void registerAllNatives() {
-  using namespace margelo::nitro;
-  using namespace ${cxxNamespace};
-
-  // Register native JNI methods
-  ${indent(jniRegistrations.join('\n'), '  ')}
-
-  // Register Nitro Hybrid Objects
-  ${indent(cppRegistrations.join('\n'), '  ')}
-}
-
-} // namespace ${cxxNamespace}
-  `.trim()
-
+`.trim()
   const kotlinCode = `
-${createFileMetadataString(`${autolinkingClassName}.kt`)}
+${createFileMetadataString(`${name}.kt`)}
 
-package ${javaNamespace}
+package ${config.getAndroidPackage('java/kotlin')}
 
-import android.util.Log
-
-internal class ${autolinkingClassName} {
+internal class ${name} {
   companion object {
-    private const val TAG = "${autolinkingClassName}"
     private var didLoad = false
-    /**
-     * Initializes the native part of "${cppLibName}".
-     * This method is idempotent and can be called more than once.
-     */
+
     @JvmStatic
+    @Synchronized
     fun initializeNative() {
       if (didLoad) return
-      try {
-        Log.i(TAG, "Loading ${cppLibName} C++ library...")
-        System.loadLibrary("${cppLibName}")
-        Log.i(TAG, "Successfully loaded ${cppLibName} C++ library!")
-        didLoad = true
-      } catch (e: Error) {
-        Log.e(TAG, "Failed to load ${cppLibName} C++ library! Is it properly installed and linked? " +
-                    "Is the name correct? (see \`CMakeLists.txt\`, at \`add_library(...)\`)", e)
-        throw e
-      }
+      System.loadLibrary("${library}")
+      didLoad = true
     }
   }
 }
-  `.trim()
-
+`.trim()
   return [
     {
-      content: hppCode,
+      name: `${name}.hpp`,
       language: 'c++',
-      name: `${autolinkingClassName}.hpp`,
       platform: 'android',
       subdirectory: [],
+      content: headerCode,
     },
     {
-      content: cppCode,
+      name: `${name}.cpp`,
       language: 'c++',
-      name: `${autolinkingClassName}.cpp`,
       platform: 'android',
       subdirectory: [],
+      content: implementationCode,
     },
     {
-      content: kotlinCode,
+      name: `${name}.kt`,
       language: 'kotlin',
-      name: `${autolinkingClassName}.kt`,
       platform: 'android',
-      subdirectory: ['kotlin', ...javaNamespace.split('.')],
+      subdirectory: ['kotlin', ...config.getAndroidPackageDirectory()],
+      content: kotlinCode,
     },
   ]
 }

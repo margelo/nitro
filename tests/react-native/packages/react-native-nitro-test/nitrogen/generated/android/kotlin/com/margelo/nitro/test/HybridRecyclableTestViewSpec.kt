@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.test.HybridRecyclableTestView
 import com.margelo.nitro.core.HybridObject
 import com.margelo.nitro.views.HybridView
 
@@ -32,7 +33,7 @@ abstract class HybridRecyclableTestViewSpec: HybridView() {
   @set:DoNotStrip
   @set:Keep
   abstract var isBlue: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
@@ -43,15 +44,15 @@ abstract class HybridRecyclableTestViewSpec: HybridView() {
   @DoNotStrip
   @Keep
   abstract fun getInvalidLifecycleOrderCount(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun getOnDropViewCount(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun getPrepareForRecycleCount(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun getNativeDefaultValueSetterCallCount(): Double
@@ -68,12 +69,30 @@ abstract class HybridRecyclableTestViewSpec: HybridView() {
     // C++ JHybridRecyclableTestViewSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridRecyclableTestViewSpec> = HybridRecyclableTestView::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridRecyclableTestViewSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridRecyclableTestView
   }
 }

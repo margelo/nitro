@@ -5,15 +5,33 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridBaseSpec.hpp"
-
-
-
-
+#include <NitroTest/private/JHybridBaseSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroTest/private/JSize.hpp>
+#include <NitroTest/private/JSizeUnit.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroTest/private/JCallback_Size_Size.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridBaseSpec> JHybridBaseSpec::JavaPart::getJHybridBaseSpec() {
+  JHybridBaseSpec::~JHybridBaseSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridBaseSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("baseValue", &JHybridBaseSpec::getBaseValue);
+      clazz.registerHybridMethod("bounceSize", &JHybridBaseSpec::bounceSize);
+      clazz.registerHybridMethod("bounceSizeUnit", &JHybridBaseSpec::bounceSizeUnit);
+      clazz.registerHybridMethod("mapSize", &JHybridBaseSpec::mapSize);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridBaseSpec> JHybridBaseSpecJavaPart::getJHybridBaseSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridBaseSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -26,7 +44,11 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridBaseSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridBaseSpec::CxxPart::getClass() {
+    return JHybridBaseSpec::JavaPart::javaClassStatic();
+  }
+
+  std::shared_ptr<JHybridObject> JHybridBaseSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridBaseSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridBaseSpec::JavaPart!");
@@ -41,13 +63,27 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  double JHybridBaseSpec::getBaseValue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getBaseValue");
-    auto __result = method(_javaPart);
+  jdouble JHybridBaseSpec::getBaseValue() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getBaseValue");
+    auto __result = __method(_javaPart);
     return __result;
   }
 
   // Methods
-  
+  jni::local_ref<JSize> JHybridBaseSpec::bounceSize(const jni::local_ref<JSize>& size) {
+    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JSize>(jni::alias_ref<JSize> /* size */)>("bounceSize");
+    auto __result = __method(_javaPart, size);
+    return __result;
+  }
+  jni::local_ref<JSizeUnit> JHybridBaseSpec::bounceSizeUnit(const jni::local_ref<JSizeUnit>& unit) {
+    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JSizeUnit>(jni::alias_ref<JSizeUnit> /* unit */)>("bounceSizeUnit");
+    auto __result = __method(_javaPart, unit);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<JSize>>> JHybridBaseSpec::mapSize(const jni::local_ref<JSize>& size, const jni::local_ref<JCallback<margelo::nitro::test::JCallback_Size_Size::JavaPart>>& callback) {
+    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JTypedPromise<jni::local_ref<JSize>>>(jni::alias_ref<JSize> /* size */, jni::alias_ref<JCallback<margelo::nitro::test::JCallback_Size_Size::JavaPart>> /* callback */)>("mapSize");
+    auto __result = __method(_javaPart, size, callback);
+    return __result;
+  }
 
 } // namespace margelo::nitro::test

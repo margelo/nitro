@@ -12,10 +12,13 @@ import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
 import com.margelo.nitro.core.NullType
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
-import com.margelo.nitro.core.AnyMap
+import com.margelo.nitro.core.AnyJSON
 import com.margelo.nitro.core.ArrayBuffer
 import com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
+import com.margelo.nitro.test.external.HybridSharedSpecializationsSpec
+import com.margelo.nitro.test.HybridTestObjectKotlin
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -33,695 +36,766 @@ abstract class HybridTestObjectSwiftKotlinSpec: HybridObject() {
   // Properties
   @get:DoNotStrip
   @get:Keep
-  abstract val thisObject: HybridTestObjectSwiftKotlinSpec
-  
-  @get:DoNotStrip
-  @get:Keep
   @set:DoNotStrip
   @set:Keep
-  abstract var optionalHybrid: HybridTestObjectSwiftKotlinSpec?
-  
+  abstract var computedValue: Double
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var numberValue: Double
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var boolValue: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var stringValue: String
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var int64Value: Long
-  
+
   abstract var uint64Value: ULong
-  
-  private var uint64Value_cxx: Long
-    @Keep
-    @DoNotStrip
-    get() {
-      return uint64Value.toLong()
-    }
-    @Keep
-    @DoNotStrip
-    set(value) {
-      uint64Value = value.toULong()
-    }
-  
+
+  @JvmName("getUint64Value_cxx")
+  @DoNotStrip
+  @Keep
+  private fun getUint64Value_cxx(): ULong {
+    return this.uint64Value
+  }
+
+  @JvmName("setUint64Value_cxx")
+  @DoNotStrip
+  @Keep
+  private fun setUint64Value_cxx(value: ULong): Unit {
+    this.uint64Value = value
+  }
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var nullValue: NullType
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var optionalString: String?
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var stringOrUndefined: String?
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var stringOrNull: Variant_NullType_String
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var optionalArray: Array<String>?
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var optionalEnum: Powertrain?
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var optionalOldEnum: OldEnum?
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var optionalEnumPlusOne: TruckPowertrain?
-  
-  abstract var optionalCallback: ((value: Double) -> Unit)?
-  
-  private var optionalCallback_cxx: Func_void_double?
-    @Keep
-    @DoNotStrip
-    get() {
-      return optionalCallback?.let { Func_void_double_java(it) }
-    }
-    @Keep
-    @DoNotStrip
-    set(value) {
-      optionalCallback = value?.let { it }
-    }
-  
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var optionalCallback: Callback<(value: Double) -> Unit>?
+
   @get:DoNotStrip
   @get:Keep
   abstract val hasBoolean: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   abstract val isBoolean: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var hasBooleanWritable: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var isBooleanWritable: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var isolatedBoolean: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var isTextValue: String
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var someVariant: Variant_Double_String
 
+  @get:DoNotStrip
+  @get:Keep
+  abstract val thisObject: HybridTestObjectSwiftKotlinSpec
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var optionalHybrid: HybridTestObjectSwiftKotlinSpec?
+
   // Methods
   @DoNotStrip
   @Keep
-  abstract fun newTestObject(): HybridTestObjectSwiftKotlinSpec
-  
-  @DoNotStrip
-  @Keep
-  abstract fun newTestObjectAsync(): Promise<HybridTestObjectSwiftKotlinSpec>
-  
-  @DoNotStrip
-  @Keep
-  abstract fun getVariantHybrid(variant: Variant_HybridTestObjectSwiftKotlinSpec_Person): Variant_HybridTestObjectSwiftKotlinSpec_Person
-  
-  @DoNotStrip
-  @Keep
   abstract fun simpleFunc(): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun addNumbers(a: Double, b: Double): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun addStrings(a: String, b: String): String
-  
+
   @DoNotStrip
   @Keep
   abstract fun multipleArguments(num: Double, str: String, boo: Boolean): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceNull(value: NullType): NullType
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceStrings(array: Array<String>): Array<String>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceNumbers(array: DoubleArray): DoubleArray
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceStructs(array: Array<Person>): Array<Person>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceNestedArray(array: Array<Array<Person>>): Array<Array<Person>>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bouncePartialStruct(person: PartialPerson): PartialPerson
-  
+
   @DoNotStrip
   @Keep
   abstract fun sumUpAllPassengers(cars: Array<Car>): String
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceEnums(array: Array<Powertrain>): Array<Powertrain>
-  
-  abstract fun complexEnumCallback(array: Array<Powertrain>, callback: (array: Array<Powertrain>) -> Unit): Unit
-  
+
   @DoNotStrip
   @Keep
-  private fun complexEnumCallback_cxx(array: Array<Powertrain>, callback: Func_void_std__vector_Powertrain_): Unit {
-    val __result = complexEnumCallback(array, callback)
-    return __result
+  abstract fun complexEnumCallback(array: Array<Powertrain>, callback: Callback<(array: Array<Powertrain>) -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun callEnumArrayCallback(array: Array<Powertrain>, callback: Callback<(array: Array<Powertrain>) -> Array<Powertrain>>): Array<Powertrain>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getEnumArrayCallback(): Callback<(array: Array<Powertrain>) -> Array<Powertrain>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callEnumArrayPromiseCallback(callback: Callback<() -> Promise<Array<Powertrain>>>): Promise<Array<Powertrain>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun awaitEnumArrayPromise(promise: Promise<Array<Powertrain>>): Promise<Array<Powertrain>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callNestedStructCallback(value: Array<Array<Person?>>, callback: Callback<(value: Array<Array<Person?>>) -> Array<Array<Person?>>>): Array<Array<Person?>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceUnsignedArray(array: Array<ULong>): Array<ULong>
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceNestedUnsignedArray(array: Array<Array<ULong>>): Array<Array<ULong>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceOptionalUnsignedArray(array: Array<ULong>?): Array<ULong>?
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceUnsignedArrayAsync(array: Array<ULong>): Promise<Array<ULong>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callUnsignedArrayCallback(array: Array<ULong>, callback: Callback<(array: Array<ULong>) -> Array<ULong>>): Array<ULong>
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceUnsignedVariant(variant: Variant_ULong_String): Variant_ULong_String
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceUnsignedArrayVariant(variant: Variant_Array_ULong__String): Variant_Array_ULong__String
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceUnsignedMap(map: Map<String, ULong>): Map<String, ULong>
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceUnsignedArrayMap(map: Map<String, Array<ULong>>): Map<String, Array<ULong>>
+
+  abstract fun bounceUnsignedAsync(value: ULong): Promise<ULong>
+
+  @JvmName("bounceUnsignedAsync_cxx")
+  @DoNotStrip
+  @Keep
+  private fun bounceUnsignedAsync_cxx(value: ULong): Promise<ULong> {
+    return bounceUnsignedAsync(value)
   }
-  
+
+  abstract fun callUnsignedCallbackAsync(value: ULong, callback: Callback<(value: ULong) -> ULong>): Promise<ULong>
+
+  @JvmName("callUnsignedCallbackAsync_cxx")
+  @DoNotStrip
+  @Keep
+  private fun callUnsignedCallbackAsync_cxx(value: ULong, callback: Callback<(value: ULong) -> ULong>): Promise<ULong> {
+    return callUnsignedCallbackAsync(value, callback)
+  }
+
+  @DoNotStrip
+  @Keep
+  abstract fun callUnsignedArrayCallbackAsync(array: Array<ULong>, callback: Callback<(array: Array<ULong>) -> Array<ULong>>): Promise<Array<ULong>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceNestedUnsignedArrayAsync(array: Array<Array<ULong>>): Promise<Array<Array<ULong>>>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callNestedUnsignedArrayCallback(array: Array<Array<ULong>>, callback: Callback<(array: Array<Array<ULong>>) -> Array<Array<ULong>>>): Array<Array<ULong>>
+
   @DoNotStrip
   @Keep
   abstract fun bounceHybridObjects(array: Array<HybridChildSpec>): Array<HybridChildSpec>
-  
-  abstract fun bounceFunctions(functions: Array<() -> Unit>): Array<() -> Unit>
-  
+
   @DoNotStrip
   @Keep
-  private fun bounceFunctions_cxx(functions: Array<Func_void>): Array<Func_void> {
-    val __result = bounceFunctions(Array(functions.size) { i -> functions[i] })
-    return Array(__result.size) { i -> Func_void_java(__result[i]) }
-  }
-  
+  abstract fun bounceFunctions(functions: Array<Callback<() -> Unit>>): Array<Callback<() -> Unit>>
+
   @DoNotStrip
   @Keep
-  abstract fun bounceMaps(maps: Array<AnyMap>): Array<AnyMap>
-  
+  abstract fun bounceMaps(maps: Array<AnyJSON>): Array<AnyJSON>
+
   @DoNotStrip
   @Keep
   abstract fun bouncePromises(promises: Array<Promise<Double>>): Array<Promise<Double>>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceArrayBuffers(arrayBuffers: Array<ArrayBuffer>): Array<ArrayBuffer>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionals(strings: Array<String?>, arrayBuffers: Array<ArrayBuffer?>): Array<String?>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceNulls(strings: Array<Variant_NullType_String>): Array<Variant_NullType_String>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionalNulls(strings: Array<Variant_NullType_String?>): Array<Variant_NullType_String?>
-  
+
   @DoNotStrip
   @Keep
-  abstract fun createMap(): AnyMap
-  
+  abstract fun createMap(): AnyJSON
+
   @DoNotStrip
   @Keep
-  abstract fun mapRoundtrip(map: AnyMap): AnyMap
-  
+  abstract fun mapRoundtrip(map: AnyJSON): AnyJSON
+
   @DoNotStrip
   @Keep
-  abstract fun getMapKeys(map: AnyMap): Array<String>
-  
+  abstract fun getMapKeys(map: AnyJSON): Array<String>
+
   @DoNotStrip
   @Keep
-  abstract fun mergeMaps(a: AnyMap, b: AnyMap): AnyMap
-  
+  abstract fun mergeMaps(a: AnyJSON, b: AnyJSON): AnyJSON
+
   @DoNotStrip
   @Keep
-  abstract fun copyAnyMap(map: AnyMap): AnyMap
-  
+  abstract fun copyAnyMap(map: AnyJSON): AnyJSON
+
   @DoNotStrip
   @Keep
   abstract fun bounceMap(map: Map<String, Variant_Boolean_Double>): Map<String, Variant_Boolean_Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceSimpleMap(map: Map<String, Double>): Map<String, Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionalMap(map: Map<String, String?>): Map<String, String?>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceNullMap(map: Map<String, Variant_NullType_String>): Map<String, Variant_NullType_String>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionalNullMap(map: Map<String, Variant_NullType_String?>): Map<String, Variant_NullType_String?>
-  
+
   @DoNotStrip
   @Keep
   abstract fun extractMap(mapWrapper: MapWrapper): Map<String, String>
-  
+
   @DoNotStrip
   @Keep
   abstract fun funcThatThrows(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun funcThatThrowsBeforePromise(): Promise<Unit>
-  
+
   @DoNotStrip
   @Keep
   abstract fun throwError(error: Throwable): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun tryOptionalParams(num: Double, boo: Boolean, str: String?): String
-  
+
   @DoNotStrip
   @Keep
   abstract fun tryMiddleParam(num: Double, boo: Boolean?, str: String): String
-  
+
   @DoNotStrip
   @Keep
   abstract fun tryOptionalEnum(value: Powertrain?): Powertrain?
-  
+
   @DoNotStrip
   @Keep
   abstract fun tryTrailingOptional(num: Double, str: String, boo: Boolean?): Boolean
-  
+
   @DoNotStrip
   @Keep
-  abstract fun add1Hour(date: java.time.Instant): java.time.Instant
-  
+  abstract fun parseTruckPowertrain(value: String): TruckPowertrain?
+
   @DoNotStrip
   @Keep
-  abstract fun currentDate(): java.time.Instant
-  
+  abstract fun stringifyTruckPowertrain(value: TruckPowertrain): String
+
   @DoNotStrip
   @Keep
   abstract fun calculateFibonacciSync(value: Double): Long
-  
+
   @DoNotStrip
   @Keep
   abstract fun calculateFibonacciAsync(value: Double): Promise<Long>
-  
+
   @DoNotStrip
   @Keep
   abstract fun wait(seconds: Double): Promise<Unit>
-  
+
   @DoNotStrip
   @Keep
   abstract fun promiseThrows(): Promise<Unit>
-  
+
   @DoNotStrip
   @Keep
   abstract fun promiseReturnsInstantly(): Promise<Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun promiseReturnsInstantlyAsync(): Promise<Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun createPendingPromise(): Promise<Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun resolvePendingPromiseOnWorker(): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun promiseThatResolvesVoidInstantly(): Promise<Unit>
-  
+
   @DoNotStrip
   @Keep
   abstract fun promiseThatResolvesToUndefined(): Promise<Double?>
-  
+
   @DoNotStrip
   @Keep
   abstract fun awaitNullablePromise(): Promise<Double?>
-  
+
   @DoNotStrip
   @Keep
   abstract fun awaitAndGetPromise(promise: Promise<Double>): Promise<Double>
-  
+
   @DoNotStrip
   @Keep
   abstract fun awaitAndGetComplexPromise(promise: Promise<Car>): Promise<Car>
-  
+
   @DoNotStrip
   @Keep
   abstract fun awaitPromise(promise: Promise<Unit>): Promise<Unit>
-  
-  abstract fun callCallback(callback: () -> Unit): Unit
-  
+
   @DoNotStrip
   @Keep
-  private fun callCallback_cxx(callback: Func_void): Unit {
-    val __result = callCallback(callback)
-    return __result
-  }
-  
-  abstract fun callCallbackThatReturnsPromiseVoid(callback: () -> Promise<Promise<Unit>>): Promise<Unit>
-  
+  abstract fun callCallback(callback: Callback<() -> Unit>): Unit
+
   @DoNotStrip
   @Keep
-  private fun callCallbackThatReturnsPromiseVoid_cxx(callback: Func_std__shared_ptr_Promise_std__shared_ptr_Promise_void____): Promise<Unit> {
-    val __result = callCallbackThatReturnsPromiseVoid(callback)
-    return __result
-  }
-  
-  abstract fun callAll(first: () -> Unit, second: () -> Unit, third: () -> Unit): Unit
-  
+  abstract fun callInlineCallback(callback: Callback<() -> Unit>): Unit
+
   @DoNotStrip
   @Keep
-  private fun callAll_cxx(first: Func_void, second: Func_void, third: Func_void): Unit {
-    val __result = callAll(first, second, third)
-    return __result
-  }
-  
-  abstract fun callWithOptional(value: Double?, callback: (maybe: Double?) -> Unit): Unit
-  
+  abstract fun callInlineCallbackWithValue(value: Double, callback: Callback<(value: Double) -> Double>): Double
+
   @DoNotStrip
   @Keep
-  private fun callWithOptional_cxx(value: Double?, callback: Func_void_std__optional_double_): Unit {
-    val __result = callWithOptional(value, callback)
-    return __result
-  }
-  
-  abstract fun callSumUpNTimes(callback: () -> Promise<Double>, n: Double): Promise<Double>
-  
+  abstract fun callCallbackThatReturnsPromiseVoid(callback: Callback<() -> Promise<Unit>>): Promise<Unit>
+
   @DoNotStrip
   @Keep
-  private fun callSumUpNTimes_cxx(callback: Func_std__shared_ptr_Promise_double__, n: Double): Promise<Double> {
-    val __result = callSumUpNTimes(callback, n)
-    return __result
-  }
-  
-  abstract fun callbackAsyncPromise(callback: () -> Promise<Promise<Double>>): Promise<Double>
-  
+  abstract fun callAll(first: Callback<() -> Unit>, second: Callback<() -> Unit>, third: Callback<() -> Unit>): Unit
+
   @DoNotStrip
   @Keep
-  private fun callbackAsyncPromise_cxx(callback: Func_std__shared_ptr_Promise_std__shared_ptr_Promise_double____): Promise<Double> {
-    val __result = callbackAsyncPromise(callback)
-    return __result
-  }
-  
-  abstract fun callbackAsyncPromiseBuffer(callback: () -> Promise<Promise<ArrayBuffer>>): Promise<ArrayBuffer>
-  
+  abstract fun callWithOptional(value: Double?, callback: Callback<(maybe: Double?) -> Unit>): Unit
+
   @DoNotStrip
   @Keep
-  private fun callbackAsyncPromiseBuffer_cxx(callback: Func_std__shared_ptr_Promise_std__shared_ptr_Promise_std__shared_ptr_ArrayBuffer_____): Promise<ArrayBuffer> {
-    val __result = callbackAsyncPromiseBuffer(callback)
-    return __result
-  }
-  
-  abstract fun getComplexCallback(): (value: Double) -> Unit
-  
+  abstract fun callSumUpNTimes(callback: Callback<() -> Double>, n: Double): Promise<Double>
+
   @DoNotStrip
   @Keep
-  private fun getComplexCallback_cxx(): Func_void_double {
-    val __result = getComplexCallback()
-    return Func_void_double_java(__result)
-  }
-  
-  abstract fun twoOptionalCallbacks(value: Double, first: ((value: Double) -> Unit)?, second: ((value: String) -> Unit)?): Unit
-  
+  abstract fun callbackAsyncPromise(callback: Callback<() -> Promise<Double>>): Promise<Double>
+
   @DoNotStrip
   @Keep
-  private fun twoOptionalCallbacks_cxx(value: Double, first: Func_void_double?, second: Func_void_std__string?): Unit {
-    val __result = twoOptionalCallbacks(value, first?.let { it }, second?.let { it })
-    return __result
-  }
-  
-  abstract fun errorCallback(onError: (error: Throwable) -> Unit): Unit
-  
+  abstract fun callbackAsyncPromiseBuffer(callback: Callback<() -> Promise<ArrayBuffer>>): Promise<ArrayBuffer>
+
   @DoNotStrip
   @Keep
-  private fun errorCallback_cxx(onError: Func_void_std__exception_ptr): Unit {
-    val __result = errorCallback(onError)
-    return __result
-  }
-  
-  abstract fun createNativeCallback(wrappingJsCallback: (num: Double) -> Unit): (num: Double) -> Unit
-  
+  abstract fun getComplexCallback(): Callback<(value: Double) -> Unit>
+
   @DoNotStrip
   @Keep
-  private fun createNativeCallback_cxx(wrappingJsCallback: Func_void_double): Func_void_double {
-    val __result = createNativeCallback(wrappingJsCallback)
-    return Func_void_double_java(__result)
-  }
-  
-  abstract fun getValueFromJSCallbackAndWait(getValue: () -> Promise<Double>): Promise<Double>
-  
+  abstract fun twoOptionalCallbacks(value: Double, first: Callback<(value: Double) -> Unit>?, second: Callback<(value: String) -> Unit>?): Unit
+
   @DoNotStrip
   @Keep
-  private fun getValueFromJSCallbackAndWait_cxx(getValue: Func_std__shared_ptr_Promise_double__): Promise<Double> {
-    val __result = getValueFromJSCallbackAndWait(getValue)
-    return __result
-  }
-  
-  abstract fun getValueFromJsCallback(callback: () -> Promise<String>, andThenCall: (valueFromJs: String) -> Unit): Promise<Unit>
-  
+  abstract fun errorCallback(onError: Callback<(error: Throwable) -> Unit>): Unit
+
   @DoNotStrip
   @Keep
-  private fun getValueFromJsCallback_cxx(callback: Func_std__shared_ptr_Promise_std__string__, andThenCall: Func_void_std__string): Promise<Unit> {
-    val __result = getValueFromJsCallback(callback, andThenCall)
-    return __result
-  }
-  
+  abstract fun createNativeCallback(wrappingJsCallback: Callback<(num: Double) -> Unit>): Callback<(num: Double) -> Unit>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getValueFromJSCallbackAndWait(getValue: Callback<() -> Double>): Promise<Double>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getValueFromJsCallback(callback: Callback<() -> String>, andThenCall: Callback<(valueFromJs: String) -> Unit>): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callSyncCallback(value: Double, callback: Callback<(value: Double) -> Unit>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun callAsyncCallback(value: Double, callback: Callback<(value: Double) -> Double>): Promise<Double>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callAsyncVoidCallback(callback: Callback<() -> Unit>): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callAsyncBooleanCallback(value: Boolean, callback: Callback<(value: Boolean) -> Boolean>): Promise<Boolean>
+
+  @DoNotStrip
+  @Keep
+  abstract fun awaitAsyncCallback(value: Double, callback: Callback<(value: Double) -> Double>): Promise<Double>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callAndForgetCallback(value: Double, callback: Callback<(value: Double) -> Double>): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun callNativeCallbackAsync(value: Double): Promise<Double>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callThrowingNativeCallbackAsync(message: String): Promise<Unit>
+
+  @DoNotStrip
+  @Keep
+  abstract fun callThrowingNativeCallbackAndForget(message: String): Unit
+
+  @DoNotStrip
+  @Keep
+  abstract fun callInlineCallbackThenEscape(value: Double, callback: Callback<(value: Double) -> Double>): Promise<Double>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getSharedNumberCallback(shared: com.margelo.nitro.test.external.HybridSharedSpecializationsSpec): Callback<(value: Double) -> Unit>
+
   @DoNotStrip
   @Keep
   abstract fun getCar(): Car
-  
+
   @DoNotStrip
   @Keep
   abstract fun isCarElectric(car: Car): Boolean
-  
+
   @DoNotStrip
   @Keep
   abstract fun areCarsEqual(a: Car, b: Car): Boolean
-  
+
   @DoNotStrip
   @Keep
   abstract fun getDriver(car: Car): Person?
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceCar(car: Car): Car
-  
+
   @DoNotStrip
   @Keep
   abstract fun jsStyleObjectAsParameters(params: JsStyleStruct): Unit
-  
+
+  @DoNotStrip
+  @Keep
+  abstract fun roundtripUnsignedScalar(value: UnsignedScalar): UnsignedScalar
+
+  @DoNotStrip
+  @Keep
+  abstract fun roundtripUnsignedValues(value: UnsignedValues): UnsignedValues
+
   @DoNotStrip
   @Keep
   abstract fun bounceWrappedJsStyleStruct(value: WrappedJsStruct): WrappedJsStruct
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionalWrapper(wrapper: OptionalWrapper): OptionalWrapper
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionalCallback(value: OptionalCallback): OptionalCallback
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceOptionalEnumStruct(value: OptionalEnumWrapper?): OptionalEnumWrapper?
-  
+
   @DoNotStrip
   @Keep
   abstract fun createArrayBuffer(): ArrayBuffer
-  
+
   @DoNotStrip
   @Keep
   abstract fun createArrayBufferFromNativeBuffer(copy: Boolean): ArrayBuffer
-  
+
   @DoNotStrip
   @Keep
   abstract fun createHardwareBuffer(width: Double, height: Double, layers: Double, format: HardwareBufferFormat): ArrayBuffer
-  
+
   @DoNotStrip
   @Keep
   abstract fun copyBuffer(buffer: ArrayBuffer): ArrayBuffer
-  
+
   @DoNotStrip
   @Keep
   abstract fun getBufferLastItem(buffer: ArrayBuffer): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun setAllValuesTo(buffer: ArrayBuffer, value: Double): Unit
-  
+
   @DoNotStrip
   @Keep
   abstract fun createArrayBufferAsync(): Promise<ArrayBuffer>
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceArrayBuffer(buffer: ArrayBuffer): ArrayBuffer
-  
+
   @DoNotStrip
   @Keep
   abstract fun passVariant(either: Variant_Boolean_DoubleArray_Array_String__Double_String): Variant_Double_String
-  
+
   @DoNotStrip
   @Keep
   abstract fun getVariantEnum(variant: Variant_OldEnum_Boolean): Variant_OldEnum_Boolean
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceVariantUnionEnum(variant: Variant_Powertrain_Car): Variant_Powertrain_Car
-  
+
   @DoNotStrip
   @Keep
   abstract fun getVariantWeirdNumbersEnum(variant: Variant_WeirdNumbersEnum_Boolean): Variant_WeirdNumbersEnum_Boolean
-  
+
   @DoNotStrip
   @Keep
   abstract fun getVariantObjects(variant: Variant_Person_Car): Variant_Person_Car
-  
+
   @DoNotStrip
   @Keep
   abstract fun passNamedVariant(variant: NamedVariant): NamedVariant
-  
+
   @DoNotStrip
   @Keep
   abstract fun passAllEmptyObjectVariant(variant: Variant_HybridBaseSpec_OptionalWrapper): Variant_HybridBaseSpec_OptionalWrapper
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceComplexVariant(variant: CoreTypesVariant): CoreTypesVariant
-  
+
   @DoNotStrip
   @Keep
   abstract fun createChild(): HybridChildSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun createBase(): HybridBaseSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun createBaseActualChild(): HybridBaseSpec
-  
+
+  @DoNotStrip
+  @Keep
+  abstract fun createGrandchild(): HybridGrandchildSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun createChildActualGrandchild(): HybridChildSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun createBaseActualGrandchild(): HybridBaseSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceGrandchild(grandchild: HybridGrandchildSpec): HybridGrandchildSpec
+
   @DoNotStrip
   @Keep
   abstract fun bounceChild(child: HybridChildSpec): HybridChildSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceBase(base: HybridBaseSpec): HybridBaseSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceChildBase(child: HybridChildSpec): HybridBaseSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun castBase(base: HybridBaseSpec): HybridChildSpec
-  
-  abstract fun callbackSync(callback: () -> Double): Double
-  
+
   @DoNotStrip
   @Keep
-  private fun callbackSync_cxx(callback: Func_double): Double {
-    val __result = callbackSync(callback)
-    return __result
-  }
-  
-  abstract fun getSyncNumberCallback(): () -> Double
-  
+  abstract fun callbackSync(callback: Callback<() -> Double>): Double
+
   @DoNotStrip
   @Keep
-  private fun getSyncNumberCallback_cxx(): Func_double {
-    val __result = getSyncNumberCallback()
-    return Func_double_java(__result)
-  }
-  
-  abstract fun bounceSyncInt64Callback(callback: (value: Long) -> Long): (value: Long) -> Long
-  
+  abstract fun getSyncNumberCallback(): Callback<() -> Double>
+
   @DoNotStrip
   @Keep
-  private fun bounceSyncInt64Callback_cxx(callback: Func_int64_t_int64_t): Func_int64_t_int64_t {
-    val __result = bounceSyncInt64Callback(callback)
-    return Func_int64_t_int64_t_java(__result)
-  }
-  
+  abstract fun bounceSyncInt64Callback(callback: Callback<(value: Long) -> Long>): Callback<(value: Long) -> Long>
+
   @DoNotStrip
   @Keep
   abstract fun bounceExternalHybrid(externalObject: com.margelo.nitro.test.external.HybridSomeExternalObjectSpec): com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun createInternalObject(): com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceExternalStruct(externalStruct: ExternalObjectStruct): ExternalObjectStruct
-  
+
   @DoNotStrip
   @Keep
   abstract fun bounceExternalVariant(variant: StringOrExternal): StringOrExternal
-  
-  abstract fun createExternalVariantFromFunc(factory: () -> com.margelo.nitro.test.external.HybridSomeExternalObjectSpec): com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
-  
+
   @DoNotStrip
   @Keep
-  private fun createExternalVariantFromFunc_cxx(factory: Func_std__shared_ptr_margelo__nitro__test__external__HybridSomeExternalObjectSpec_): com.margelo.nitro.test.external.HybridSomeExternalObjectSpec {
-    val __result = createExternalVariantFromFunc(factory)
-    return __result
-  }
+  abstract fun createExternalVariantFromFunc(factory: Callback<() -> com.margelo.nitro.test.external.HybridSomeExternalObjectSpec>): com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceCppOnlyValue(value: CppOnlyValue): CppOnlyValue
+
+  @DoNotStrip
+  @Keep
+  abstract fun newTestObject(): HybridTestObjectSwiftKotlinSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun newTestObjectAsync(): Promise<HybridTestObjectSwiftKotlinSpec>
+
+  @DoNotStrip
+  @Keep
+  abstract fun getVariantHybrid(variant: Variant_HybridTestObjectSwiftKotlinSpec_Person): Variant_HybridTestObjectSwiftKotlinSpec_Person
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
@@ -735,12 +809,109 @@ abstract class HybridTestObjectSwiftKotlinSpec: HybridObject() {
     // C++ JHybridTestObjectSwiftKotlinSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridTestObjectSwiftKotlinSpec> = HybridTestObjectKotlin::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+    val readonlyNumber: Double
+
+    var sharedNumber: Double
+
+    // Static Methods
+    /** Creates an instance for JavaScript's `new TestObjectSwiftKotlin(...)`. */
+    fun constructor(): HybridTestObjectKotlin
+
+    fun staticAdd(a: Double, b: Double): Double
+
+    fun staticNegate(value: Boolean): Boolean
+
+    fun staticConcat(a: String, b: String): String
+
+    fun staticBouncePoint(point: StaticPoint): StaticPoint
+
+    fun staticThrow(message: String): Unit
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridTestObjectSwiftKotlinSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridTestObjectKotlin
+
+    // Constructor
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun constructor_cxx(): HybridTestObjectSwiftKotlinSpec {
+      return HybridTestObjectKotlin.constructor()
+    }
+
+    // Static methods
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun staticAdd_cxx(a: Double, b: Double): Double {
+      return HybridTestObjectKotlin.staticAdd(a, b)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun staticNegate_cxx(value: Boolean): Boolean {
+      return HybridTestObjectKotlin.staticNegate(value)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun staticConcat_cxx(a: String, b: String): String {
+      return HybridTestObjectKotlin.staticConcat(a, b)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun staticBouncePoint_cxx(point: StaticPoint): StaticPoint {
+      return HybridTestObjectKotlin.staticBouncePoint(point)
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun staticThrow_cxx(message: String): Unit {
+      HybridTestObjectKotlin.staticThrow(message)
+    }
+
+    // Static properties
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun getReadonlyNumber_cxx(): Double {
+      return HybridTestObjectKotlin.readonlyNumber
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun getSharedNumber_cxx(): Double {
+      return HybridTestObjectKotlin.sharedNumber
+    }
+
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun setSharedNumber_cxx(sharedNumber: Double): Unit {
+      HybridTestObjectKotlin.sharedNumber = sharedNumber
+    }
   }
 }

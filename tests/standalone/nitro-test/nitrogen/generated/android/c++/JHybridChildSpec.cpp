@@ -5,31 +5,29 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridChildSpec.hpp"
-
-// Forward declaration of `Car` to properly resolve imports.
-namespace margelo::nitro::test { struct Car; }
-// Forward declaration of `Powertrain` to properly resolve imports.
-namespace margelo::nitro::test { enum class Powertrain; }
-// Forward declaration of `Person` to properly resolve imports.
-namespace margelo::nitro::test { struct Person; }
-
-#include <string>
-#include "Car.hpp"
-#include <variant>
-#include "JNamedVariant.hpp"
-#include "JCar.hpp"
-#include "Powertrain.hpp"
-#include "JPowertrain.hpp"
-#include "Person.hpp"
-#include <optional>
-#include "JPerson.hpp"
-#include <vector>
-#include "JVariant_Double_String.hpp"
+#include <NitroTest/private/JHybridChildSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroTest/private/JNamedVariant.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroTest/private/JCar.hpp>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridChildSpec> JHybridChildSpec::JavaPart::getJHybridChildSpec() {
+  JHybridChildSpec::~JHybridChildSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridChildSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("childValue", &JHybridChildSpec::getChildValue);
+      clazz.registerHybridMethod("bounceVariant", &JHybridChildSpec::bounceVariant);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridChildSpec> JHybridChildSpecJavaPart::getJHybridChildSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridChildSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -42,7 +40,11 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridChildSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridChildSpec::CxxPart::getClass() {
+    return JHybridChildSpec::JavaPart::javaClassStatic();
+  }
+
+  std::shared_ptr<JHybridObject> JHybridChildSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridChildSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridChildSpec::JavaPart!");
@@ -57,22 +59,17 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  double JHybridChildSpec::getChildValue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getChildValue");
-    auto __result = method(_javaPart);
-    return __result;
-  }
-  double JHybridChildSpec::getBaseValue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getBaseValue");
-    auto __result = method(_javaPart);
+  jdouble JHybridChildSpec::getChildValue() {
+    static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getChildValue");
+    auto __result = __method(_javaPart);
     return __result;
   }
 
   // Methods
-  std::variant<std::string, Car> JHybridChildSpec::bounceVariant(const std::variant<std::string, Car>& variant) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JNamedVariant>(jni::alias_ref<JNamedVariant> /* variant */)>("bounceVariant");
-    auto __result = method(_javaPart, JNamedVariant::fromCpp(variant));
-    return __result->toCpp();
+  jni::local_ref<JNamedVariant> JHybridChildSpec::bounceVariant(const jni::local_ref<JNamedVariant>& variant) {
+    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JNamedVariant>(jni::alias_ref<JNamedVariant> /* variant */)>("bounceVariant");
+    auto __result = __method(_javaPart, variant);
+    return __result;
   }
 
 } // namespace margelo::nitro::test

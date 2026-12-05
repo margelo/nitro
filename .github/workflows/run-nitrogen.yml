@@ -18,7 +18,6 @@ on:
       - 'config/**'
       - '**/package.json'
       - 'bun.lock'
-      - 'bunfig.toml'
       - 'scripts/releases/**'
       - 'scripts/sync-core.mjs'
       - 'scripts/core-package.mjs'
@@ -36,13 +35,22 @@ jobs:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}
     steps:
+      - name: Configure Git on Windows
+        if: runner.os == 'Windows'
+        run: |
+          git config --global core.longpaths true
+          git config --global core.autocrlf false
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: package.json
-      - run: bun install --frozen-lockfile
+      - name: Install Nitrogen workspace
+        env:
+          # Windows needs the package cache and checkout on the same volume for hardlinks.
+          BUN_INSTALL_CACHE_DIR: ${{ runner.temp }}/bun-cache
+        run: bun install --frozen-lockfile --filter '!./docs' --filter '!./tests/react-native/apps/*'
       - run: bun specs
       - name: Verify generated bindings are committed
         shell: bash
@@ -51,6 +59,7 @@ jobs:
             tests/standalone/nitro-test/nitrogen/generated
             tests/standalone/nitro-test-external/nitrogen/generated
             tests/react-native/packages/react-native-nitro-test/nitrogen/generated
+            tests/react-native/packages/react-native-nitro-test-external/nitrogen/generated
           )
           git diff --exit-code -- "${paths[@]}"
           test -z "$(git ls-files --others --exclude-standard -- "${paths[@]}")"

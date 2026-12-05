@@ -9,27 +9,26 @@ package com.margelo.nitro.test
 
 import com.facebook.proguard.annotations.DoNotStrip
 import com.margelo.nitro.core.ArrayBuffer
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.Promise
-import com.margelo.nitro.core.AnyMap
+import com.margelo.nitro.core.AnyJSON
 
 /**
- * Represents the TypeScript variant "ArrayBuffer | (value: Double) -> Unit | WrappedJsStruct | Promise<Double> | java.time.Instant | AnyMap".
+ * Represents the TypeScript variant "ArrayBuffer | Callback<(value: Double) -> Unit> | WrappedJsStruct | Promise<Double> | AnyJSON".
  */
 @Suppress("ClassName")
 @DoNotStrip
-sealed class CoreTypesVariant {
+sealed class CoreTypesVariant private constructor(@DoNotStrip private val index: Int) {
   @DoNotStrip
-  data class First(@DoNotStrip val value: ArrayBuffer): CoreTypesVariant()
+  data class First(@DoNotStrip val value: ArrayBuffer): CoreTypesVariant(0)
   @DoNotStrip
-  data class Second(@DoNotStrip val value: Func_void_double): CoreTypesVariant()
+  data class Second(@DoNotStrip val value: Callback<(value: Double) -> Unit>): CoreTypesVariant(1)
   @DoNotStrip
-  data class Third(@DoNotStrip val value: WrappedJsStruct): CoreTypesVariant()
+  data class Third(@DoNotStrip val value: WrappedJsStruct): CoreTypesVariant(2)
   @DoNotStrip
-  data class Fourth(@DoNotStrip val value: Promise<Double>): CoreTypesVariant()
+  data class Fourth(@DoNotStrip val value: Promise<Double>): CoreTypesVariant(3)
   @DoNotStrip
-  data class Fifth(@DoNotStrip val value: java.time.Instant): CoreTypesVariant()
-  @DoNotStrip
-  data class Sixth(@DoNotStrip val value: AnyMap): CoreTypesVariant()
+  data class Fifth(@DoNotStrip val value: AnyJSON): CoreTypesVariant(4)
 
   inline fun <reified T> asType(): T? {
     return when (this) {
@@ -38,20 +37,18 @@ sealed class CoreTypesVariant {
       is Third -> (value) as? T
       is Fourth -> (value) as? T
       is Fifth -> (value) as? T
-      is Sixth -> (value) as? T
     }
   }
   inline fun <reified T> isType(): Boolean {
     return asType<T>() != null
   }
-  inline fun <R> match(first: (ArrayBuffer) -> R, second: ((value: Double) -> Unit) -> R, third: (WrappedJsStruct) -> R, fourth: (Promise<Double>) -> R, fifth: (java.time.Instant) -> R, sixth: (AnyMap) -> R): R {
+  inline fun <R> match(first: (ArrayBuffer) -> R, second: (Callback<(value: Double) -> Unit>) -> R, third: (WrappedJsStruct) -> R, fourth: (Promise<Double>) -> R, fifth: (AnyJSON) -> R): R {
     return when (this) {
       is First -> first(value)
       is Second -> second(value)
       is Third -> third(value)
       is Fourth -> fourth(value)
       is Fifth -> fifth(value)
-      is Sixth -> sixth(value)
     }
   }
 
@@ -65,14 +62,12 @@ sealed class CoreTypesVariant {
     get() = this is Fourth
   val isFifth: Boolean
     get() = this is Fifth
-  val isSixth: Boolean
-    get() = this is Sixth
 
   fun asFirstOrNull(): ArrayBuffer? {
     val value = (this as? First)?.value ?: return null
     return value
   }
-  fun asSecondOrNull(): ((value: Double) -> Unit)? {
+  fun asSecondOrNull(): Callback<(value: Double) -> Unit>? {
     val value = (this as? Second)?.value ?: return null
     return value
   }
@@ -84,33 +79,31 @@ sealed class CoreTypesVariant {
     val value = (this as? Fourth)?.value ?: return null
     return value
   }
-  fun asFifthOrNull(): java.time.Instant? {
+  fun asFifthOrNull(): AnyJSON? {
     val value = (this as? Fifth)?.value ?: return null
-    return value
-  }
-  fun asSixthOrNull(): AnyMap? {
-    val value = (this as? Sixth)?.value ?: return null
     return value
   }
 
   companion object {
     @JvmStatic
+    @JvmName("createFirst")
     @DoNotStrip
     fun create(value: ArrayBuffer): CoreTypesVariant = First(value)
     @JvmStatic
+    @JvmName("createSecond")
     @DoNotStrip
-    fun create(value: Func_void_double): CoreTypesVariant = Second(value)
+    fun create(value: Callback<(value: Double) -> Unit>): CoreTypesVariant = Second(value)
     @JvmStatic
+    @JvmName("createThird")
     @DoNotStrip
     fun create(value: WrappedJsStruct): CoreTypesVariant = Third(value)
     @JvmStatic
+    @JvmName("createFourth")
     @DoNotStrip
     fun create(value: Promise<Double>): CoreTypesVariant = Fourth(value)
     @JvmStatic
+    @JvmName("createFifth")
     @DoNotStrip
-    fun create(value: java.time.Instant): CoreTypesVariant = Fifth(value)
-    @JvmStatic
-    @DoNotStrip
-    fun create(value: AnyMap): CoreTypesVariant = Sixth(value)
+    fun create(value: AnyJSON): CoreTypesVariant = Fifth(value)
   }
 }

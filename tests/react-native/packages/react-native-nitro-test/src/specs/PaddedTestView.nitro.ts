@@ -1,4 +1,7 @@
-import type { HybridView, HybridViewProps } from 'react-native-nitro-modules'
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules'
 
-export interface PaddedTestViewProps extends HybridViewProps {}
-export type PaddedTestView = HybridView<PaddedTestViewProps>
+@Apple({ language: 'swift', implementation: { className: 'HybridPaddedTestView' } })
+@Android({ language: 'kotlin', implementation: { className: 'HybridPaddedTestView' } })
+export declare class PaddedTestView extends HybridView {}
+
+export * from '#nitro/PaddedTestView'

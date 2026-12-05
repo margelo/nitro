@@ -5,26 +5,41 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridTestViewSpec.hpp"
-
-// Forward declaration of `ColorScheme` to properly resolve imports.
-namespace margelo::nitro::test { enum class ColorScheme; }
-// Forward declaration of `HybridTestViewSpec` to properly resolve imports.
-namespace margelo::nitro::test { class HybridTestViewSpec; }
-
-#include "ColorScheme.hpp"
-#include "JColorScheme.hpp"
-#include <functional>
-#include "JFunc_void.hpp"
-#include <NitroModules/JNICallable.hpp>
-#include <optional>
-#include <memory>
-#include "HybridTestViewSpec.hpp"
-#include "JHybridTestViewSpec.hpp"
+#include <NitroTest/private/JHybridTestViewSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroTest/private/JColorScheme.hpp>
+#include <NitroTest/private/JCallback_void.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridTestViewSpec> JHybridTestViewSpec::JavaPart::getJHybridTestViewSpec() {
+  JHybridTestViewSpec::~JHybridTestViewSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridTestViewSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("isBlue", &JHybridTestViewSpec::getIsBlue, &JHybridTestViewSpec::setIsBlue);
+      clazz.registerHybridProperty("hasBeenCalled", &JHybridTestViewSpec::getHasBeenCalled, &JHybridTestViewSpec::setHasBeenCalled);
+      clazz.registerHybridProperty("int64Value", &JHybridTestViewSpec::getInt64Value, &JHybridTestViewSpec::setInt64Value);
+      clazz.registerHybridProperty("colorScheme", &JHybridTestViewSpec::getColorScheme, &JHybridTestViewSpec::setColorScheme);
+      clazz.registerHybridProperty("someCallback", &JHybridTestViewSpec::getSomeCallback, &JHybridTestViewSpec::setSomeCallback);
+      clazz.registerHybridProperty("nativeDefaultValue", &JHybridTestViewSpec::getNativeDefaultValue, &JHybridTestViewSpec::setNativeDefaultValue);
+      clazz.registerHybridMethod("getIsViewBlue", &JHybridTestViewSpec::getIsViewBlue);
+      clazz.registerHybridMethod("getOnDropViewCount", &JHybridTestViewSpec::getOnDropViewCount);
+      clazz.registerHybridMethod("getIsBlueSetterCallCount", &JHybridTestViewSpec::getIsBlueSetterCallCount);
+      clazz.registerHybridMethod("getNativeDefaultValueSetterCallCount", &JHybridTestViewSpec::getNativeDefaultValueSetterCallCount);
+      clazz.registerHybridMethod("someMethod", &JHybridTestViewSpec::someMethod);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridTestViewSpec> JHybridTestViewSpecJavaPart::getJHybridTestViewSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridTestViewSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -37,7 +52,13 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridTestViewSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridTestViewSpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridTestViewSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridTestViewSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridTestViewSpec::JavaPart!");
@@ -52,93 +73,85 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  bool JHybridTestViewSpec::getIsBlue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("isBlue");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
-  }
-  void JHybridTestViewSpec::setIsBlue(bool isBlue) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* isBlue */)>("setBlue");
-    method(_javaPart, isBlue);
-  }
-  bool JHybridTestViewSpec::getHasBeenCalled() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("getHasBeenCalled");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
-  }
-  void JHybridTestViewSpec::setHasBeenCalled(bool hasBeenCalled) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* hasBeenCalled */)>("setHasBeenCalled");
-    method(_javaPart, hasBeenCalled);
-  }
-  int64_t JHybridTestViewSpec::getInt64Value() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<int64_t()>("getInt64Value");
-    auto __result = method(_javaPart);
+  jboolean JHybridTestViewSpec::getIsBlue() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isBlue");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  void JHybridTestViewSpec::setInt64Value(int64_t int64Value) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(int64_t /* int64Value */)>("setInt64Value");
-    method(_javaPart, int64Value);
+  void JHybridTestViewSpec::setIsBlue(jboolean isBlue) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* isBlue */)>("setBlue");
+    __method(_javaPart, CxxPart::getClass(), isBlue);
   }
-  ColorScheme JHybridTestViewSpec::getColorScheme() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JColorScheme>()>("getColorScheme");
-    auto __result = method(_javaPart);
-    return __result->toCpp();
+  jboolean JHybridTestViewSpec::getHasBeenCalled() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("getHasBeenCalled");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridTestViewSpec::setColorScheme(ColorScheme colorScheme) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<JColorScheme> /* colorScheme */)>("setColorScheme");
-    method(_javaPart, JColorScheme::fromCpp(colorScheme));
+  void JHybridTestViewSpec::setHasBeenCalled(jboolean hasBeenCalled) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* hasBeenCalled */)>("setHasBeenCalled");
+    __method(_javaPart, CxxPart::getClass(), hasBeenCalled);
   }
-  std::function<void()> JHybridTestViewSpec::getSomeCallback() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JFunc_void::javaobject>()>("getSomeCallback_cxx");
-    auto __result = method(_javaPart);
-    return [&]() -> std::function<void()> {
-      if (__result->isInstanceOf(JFunc_void_cxx::javaClassStatic())) [[likely]] {
-        auto downcast = jni::static_ref_cast<JFunc_void_cxx::javaobject>(__result);
-        return downcast->cthis()->getFunction();
-      } else {
-        auto __resultRef = jni::make_global(__result);
-        return JNICallable<JFunc_void, void()>(std::move(__resultRef));
-      }
-    }();
+  jlong JHybridTestViewSpec::getInt64Value() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jlong()>("getInt64Value");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridTestViewSpec::setSomeCallback(const std::function<void()>& someCallback) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<JFunc_void::javaobject> /* someCallback */)>("setSomeCallback_cxx");
-    method(_javaPart, JFunc_void_cxx::fromCpp(someCallback));
+  void JHybridTestViewSpec::setInt64Value(jlong int64Value) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jlong /* int64Value */)>("setInt64Value");
+    __method(_javaPart, CxxPart::getClass(), int64Value);
   }
-  std::optional<double> JHybridTestViewSpec::getNativeDefaultValue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JDouble>()>("getNativeDefaultValue");
-    auto __result = method(_javaPart);
-    return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
+  jni::local_ref<JColorScheme> JHybridTestViewSpec::getColorScheme() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JColorScheme>()>("getColorScheme");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridTestViewSpec::setNativeDefaultValue(std::optional<double> nativeDefaultValue) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JDouble> /* nativeDefaultValue */)>("setNativeDefaultValue");
-    method(_javaPart, nativeDefaultValue.has_value() ? jni::JDouble::valueOf(nativeDefaultValue.value()) : nullptr);
+  void JHybridTestViewSpec::setColorScheme(const jni::local_ref<JColorScheme>& colorScheme) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JColorScheme> /* colorScheme */)>("setColorScheme");
+    __method(_javaPart, CxxPart::getClass(), colorScheme);
+  }
+  jni::local_ref<JCallback<margelo::nitro::test::JCallback_void::JavaPart>> JHybridTestViewSpec::getSomeCallback() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JCallback<margelo::nitro::test::JCallback_void::JavaPart>>()>("getSomeCallback");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridTestViewSpec::setSomeCallback(const jni::local_ref<JCallback<margelo::nitro::test::JCallback_void::JavaPart>>& someCallback) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::test::JCallback_void::JavaPart>> /* someCallback */)>("setSomeCallback");
+    __method(_javaPart, CxxPart::getClass(), someCallback);
+  }
+  jni::local_ref<JOptional<jni::JDouble>> JHybridTestViewSpec::getNativeDefaultValue() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getNativeDefaultValue");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  void JHybridTestViewSpec::setNativeDefaultValue(const jni::local_ref<JOptional<jni::JDouble>>& nativeDefaultValue) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* nativeDefaultValue */)>("setNativeDefaultValue");
+    __method(_javaPart, CxxPart::getClass(), nativeDefaultValue);
   }
 
   // Methods
-  bool JHybridTestViewSpec::getIsViewBlue(const std::shared_ptr<HybridTestViewSpec>& view) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean(jni::alias_ref<JHybridTestViewSpec::JavaPart> /* view */)>("getIsViewBlue");
-    auto __result = method(_javaPart, std::dynamic_pointer_cast<JHybridTestViewSpec>(view)->getJavaPart());
-    return static_cast<bool>(__result);
-  }
-  double JHybridTestViewSpec::getOnDropViewCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getOnDropViewCount");
-    auto __result = method(_javaPart);
+  jboolean JHybridTestViewSpec::getIsViewBlue(const jni::local_ref<JHybridTestViewSpecJavaPart>& view) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean(jni::alias_ref<JHybridTestViewSpecJavaPart> /* view */)>("getIsViewBlue");
+    auto __result = __method(_javaPart, CxxPart::getClass(), view);
     return __result;
   }
-  double JHybridTestViewSpec::getIsBlueSetterCallCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getIsBlueSetterCallCount");
-    auto __result = method(_javaPart);
+  jdouble JHybridTestViewSpec::getOnDropViewCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getOnDropViewCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  double JHybridTestViewSpec::getNativeDefaultValueSetterCallCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getNativeDefaultValueSetterCallCount");
-    auto __result = method(_javaPart);
+  jdouble JHybridTestViewSpec::getIsBlueSetterCallCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getIsBlueSetterCallCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jdouble JHybridTestViewSpec::getNativeDefaultValueSetterCallCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNativeDefaultValueSetterCallCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
   void JHybridTestViewSpec::someMethod() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("someMethod");
-    method(_javaPart);
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("someMethod");
+    __method(_javaPart, CxxPart::getClass());
   }
 
 } // namespace margelo::nitro::test

@@ -5,14 +5,16 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridTestViewStateUpdater.hpp"
-#include "views/HybridTestViewComponent.hpp"
+#include <NitroTest/private/views/JHybridTestViewStateUpdater.hpp>
+#include <NitroTest/private/views/HybridTestViewComponent.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <react/fabric/StateWrapperImpl.h>
+#include <stdexcept>
 
 namespace margelo::nitro::test::views {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace react = facebook::react;
 using ConcreteStateData = react::ConcreteState<HybridTestViewState>;
 
 std::shared_ptr<const HybridTestViewProps> JHybridTestViewStateUpdater::getPropsFromStateWrapper(
@@ -45,54 +47,69 @@ void JHybridTestViewStateUpdater::updateViewProps(jni::alias_ref<jni::JClass> /*
                                            jni::alias_ref<JHybridTestViewSpec::JavaPart> javaView,
                                            jni::alias_ref<JStateWrapper::javaobject> newState,
                                            jni::alias_ref<JStateWrapper::javaobject> oldState) {
-  std::shared_ptr<JHybridTestViewSpec> hybridView = javaView->getJHybridTestViewSpec();
   std::shared_ptr<const HybridTestViewProps> newProps = getPropsFromStateWrapper(newState);
   std::shared_ptr<const HybridTestViewProps> oldProps = getPropsFromStateWrapper(oldState);
   if (newProps == nullptr) [[unlikely]] {
     throw std::runtime_error("Current StateWrapper doesn't contain any props!");
   }
 
-  // Update only props that differ from the previous State snapshot.
-  if (oldProps == nullptr
-        ? newProps->isBlue.isProvided()
-        : !newProps->isBlue.hasSameValue(oldProps->isBlue)) {
-    hybridView->setIsBlue(newProps->isBlue.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->hasBeenCalled.isProvided()
-        : !newProps->hasBeenCalled.hasSameValue(oldProps->hasBeenCalled)) {
-    hybridView->setHasBeenCalled(newProps->hasBeenCalled.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->int64Value.isProvided()
-        : !newProps->int64Value.hasSameValue(oldProps->int64Value)) {
-    hybridView->setInt64Value(newProps->int64Value.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->colorScheme.isProvided()
-        : !newProps->colorScheme.hasSameValue(oldProps->colorScheme)) {
-    hybridView->setColorScheme(newProps->colorScheme.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->someCallback.isProvided()
-        : !newProps->someCallback.hasSameValue(oldProps->someCallback)) {
-    hybridView->setSomeCallback(newProps->someCallback.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->nativeDefaultValue.isProvided()
-        : !newProps->nativeDefaultValue.hasSameValue(oldProps->nativeDefaultValue)) {
-    hybridView->setNativeDefaultValue(newProps->nativeDefaultValue.get());
-  }
+  const bool hasTransactionPropChanges = oldProps == nullptr
+      ? newProps->hasAnyProvidedProps()
+      : !newProps->hasSameProps(*oldProps);
+  if (hasTransactionPropChanges) {
+    static const auto beforeUpdate = JHybridTestViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("beforeUpdate");
+    static const auto afterUpdate = JHybridTestViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("afterUpdate");
+    beforeUpdate(javaView);
 
-  // Update hybridRef if it changed
-  if (oldProps == nullptr
-        ? newProps->hybridRef.isProvided()
-        : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
-    // hybridRef changed - call it with new this
-    const auto& maybeFunc = newProps->hybridRef.get();
-    if (maybeFunc.has_value()) {
-      maybeFunc.value()(hybridView);
+    // Update only props that differ from the previous State snapshot.
+    if (oldProps == nullptr
+          ? newProps->isBlue.isProvided()
+          : !newProps->isBlue.hasSameValue(oldProps->isBlue)) {
+      static const auto __setter = JHybridTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jboolean)>("setBlue");
+      __setter(javaView, JHybridTestViewSpec::CxxPart::getClass(), newProps->isBlue.get());
     }
+    if (oldProps == nullptr
+          ? newProps->hasBeenCalled.isProvided()
+          : !newProps->hasBeenCalled.hasSameValue(oldProps->hasBeenCalled)) {
+      static const auto __setter = JHybridTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jboolean)>("setHasBeenCalled");
+      __setter(javaView, JHybridTestViewSpec::CxxPart::getClass(), newProps->hasBeenCalled.get());
+    }
+    if (oldProps == nullptr
+          ? newProps->int64Value.isProvided()
+          : !newProps->int64Value.hasSameValue(oldProps->int64Value)) {
+      static const auto __setter = JHybridTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jlong)>("setInt64Value");
+      __setter(javaView, JHybridTestViewSpec::CxxPart::getClass(), newProps->int64Value.get());
+    }
+    if (oldProps == nullptr
+          ? newProps->colorScheme.isProvided()
+          : !newProps->colorScheme.hasSameValue(oldProps->colorScheme)) {
+      static const auto __setter = JHybridTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<margelo::nitro::test::JColorScheme>)>("setColorScheme");
+      __setter(javaView, JHybridTestViewSpec::CxxPart::getClass(), newProps->colorScheme.get().get());
+    }
+    if (oldProps == nullptr
+          ? newProps->someCallback.isProvided()
+          : !newProps->someCallback.hasSameValue(oldProps->someCallback)) {
+      static const auto __setter = JHybridTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JCallback<margelo::nitro::test::JCallback_void::JavaPart>>)>("setSomeCallback");
+      __setter(javaView, JHybridTestViewSpec::CxxPart::getClass(), newProps->someCallback.get().get());
+    }
+    if (oldProps == nullptr
+          ? newProps->nativeDefaultValue.isProvided()
+          : !newProps->nativeDefaultValue.hasSameValue(oldProps->nativeDefaultValue)) {
+      static const auto __setter = JHybridTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>>)>("setNativeDefaultValue");
+      __setter(javaView, JHybridTestViewSpec::CxxPart::getClass(), newProps->nativeDefaultValue.get().get());
+    }
+
+    if (oldProps == nullptr
+          ? newProps->hybridRef.isProvided()
+          : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
+      const auto& maybeFunc = newProps->hybridRef.get();
+      if (maybeFunc.has_value()) {
+        auto hybridView = javaView->getJHybridTestViewSpec();
+        maybeFunc.value().callAndForget(hybridView);
+      }
+    }
+
+    afterUpdate(javaView);
   }
 }
 

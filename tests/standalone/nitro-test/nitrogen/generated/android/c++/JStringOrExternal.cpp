@@ -5,22 +5,38 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JStringOrExternal.hpp"
+#include <NitroTest/private/JStringOrExternal.hpp>
+#include <NitroTestExternal/private/JHybridSomeExternalObjectSpec.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JStringOrExternal to std::variant<std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec>, std::string>
-   */
-  std::variant<std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec>, std::string> JStringOrExternal::toCpp() const {
-    if (isInstanceOf(JStringOrExternal_impl::First::javaClassStatic())) {
-      // It's a `std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec>`
-      auto jniValue = static_cast<const JStringOrExternal_impl::First*>(this)->getValue();
-      return jniValue->getJHybridSomeExternalObjectSpec();
-    } else if (isInstanceOf(JStringOrExternal_impl::Second::javaClassStatic())) {
-      // It's a `std::string`
-      auto jniValue = static_cast<const JStringOrExternal_impl::Second*>(this)->getValue();
-      return jniValue->toStdString();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JStringOrExternal::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JStringOrExternal> JStringOrExternal_impl::First::create(jni::alias_ref<margelo::nitro::test::external::JHybridSomeExternalObjectSpecJavaPart> value) {
+    static const auto method = JStringOrExternal::javaClassStatic()->getStaticMethod<jni::local_ref<JStringOrExternal>(jni::alias_ref<margelo::nitro::test::external::JHybridSomeExternalObjectSpecJavaPart>)>("createFirst");
+    return method(JStringOrExternal::javaClassStatic(), value);
+  }
+
+  JStringOrExternal_impl::First::Value JStringOrExternal_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<margelo::nitro::test::external::JHybridSomeExternalObjectSpecJavaPart>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JStringOrExternal> JStringOrExternal_impl::Second::create(jni::alias_ref<jni::JString> value) {
+    static const auto method = JStringOrExternal::javaClassStatic()->getStaticMethod<jni::local_ref<JStringOrExternal>(jni::alias_ref<jni::JString>)>("createSecond");
+    return method(JStringOrExternal::javaClassStatic(), value);
+  }
+
+  JStringOrExternal_impl::Second::Value JStringOrExternal_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JString>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

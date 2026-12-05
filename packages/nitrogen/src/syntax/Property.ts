@@ -3,7 +3,7 @@ import { capitalizeName } from '../utils.js'
 import { type SourceFile, type SourceImport } from './SourceFile.js'
 import type { Language } from '../getPlatformSpecs.js'
 import type { Type } from './types/Type.js'
-import { Method } from './Method.js'
+import { InstanceMethod, type InstanceMethodOptions } from './InstanceMethod.js'
 import { VoidType } from './types/VoidType.js'
 import { Parameter } from './Parameter.js'
 
@@ -61,9 +61,7 @@ export class Property implements CodeNode {
     this.type = type
     this.isReadonly = isReadonly
     if (this.name.startsWith('__')) {
-      throw new Error(
-        `Property names are not allowed to start with two underscores (__)! (In ${this.jsSignature})`
-      )
+      throw new Error(`Property names are not allowed to start with two underscores (__)! (In ${this.jsSignature})`)
     }
   }
 
@@ -89,10 +87,7 @@ export class Property implements CodeNode {
         break
       case 'swift':
         // Swift only shortens boolean accessors that start with "is" or "has"
-        if (
-          this.type.kind === 'boolean' &&
-          (this.name.startsWith('is') || this.name.startsWith('has'))
-        ) {
+        if (this.type.kind === 'boolean' && (this.name.startsWith('is') || this.name.startsWith('has'))) {
           // isSomething -> isSomething()
           return this.name
         }
@@ -113,31 +108,23 @@ export class Property implements CodeNode {
     return `set${capitalizeName(this.name)}`
   }
 
-  get cppGetter(): Method {
-    return new Method(this.getGetterName('other'), this.type, [])
+  get cppGetter(): InstanceMethod {
+    return this.getCppMethods()[0]
   }
 
-  get cppSetter(): Method | undefined {
-    if (this.isReadonly) return undefined
+  get cppSetter(): InstanceMethod | undefined {
+    return this.getCppMethods()[1]
+  }
+
+  getCppMethods(options: InstanceMethodOptions = {}): [getter: InstanceMethod] | [getter: InstanceMethod, setter: InstanceMethod] {
+    const getter = new InstanceMethod(this.getGetterName('other'), this.type, [], options)
+    if (this.isReadonly) return [getter]
     const parameter = new Parameter(this.name, this.type)
-    return new Method(this.getSetterName('other'), new VoidType(), [parameter])
+    const setter = new InstanceMethod(this.getSetterName('other'), new VoidType(), [parameter], options)
+    return [getter, setter]
   }
 
-  getCppMethods(): [getter: Method] | [getter: Method, setter: Method] {
-    if (this.cppSetter != null) {
-      // get + set
-      return [this.cppGetter, this.cppSetter]
-    } else {
-      // get
-      return [this.cppGetter]
-    }
-  }
-
-  getCode(
-    language: Language,
-    modifiers?: PropertyModifiers,
-    body?: PropertyBody
-  ): string {
+  getCode(language: Language, modifiers?: PropertyModifiers, body?: PropertyBody): string {
     if (body != null) {
       body.getter = body.getter.trim()
       body.setter = body.setter.trim()
@@ -145,18 +132,37 @@ export class Property implements CodeNode {
 
     switch (language) {
       case 'c++': {
-        const methods = this.getCppMethods()
+        const { classDefinitionName, virtual, ...sharedModifiers } = modifiers ?? {}
+        const methods = this.getCppMethods({
+          ...sharedModifiers,
+          virtual: virtual,
+          pureVirtual: virtual === true && body == null,
+        })
         const [getter, setter] = methods
+        function renderMethod(method: InstanceMethod, methodBody: string | undefined): string {
+          if (methodBody == null) return method.getDeclaration('c++')
+          if (classDefinitionName != null) {
+            return method.getDefinition('c++', {
+              placement: 'out-of-class',
+              className: classDefinitionName,
+              body: methodBody,
+            })
+          }
+          return method.getDefinition('c++', {
+            placement: 'in-class',
+            body: methodBody,
+          })
+        }
         const lines: string[] = []
-        lines.push(getter.getCode('c++', modifiers, body?.getter))
+        lines.push(renderMethod(getter, body?.getter))
         if (setter != null) {
-          lines.push(setter.getCode('c++', modifiers, body?.setter))
+          lines.push(renderMethod(setter, body?.setter))
         }
 
         return lines.join('\n')
       }
       case 'swift': {
-        const type = this.type.getCode('swift')
+        const type = this.type.getCode('swift', { context: 'property' })
         let accessors: string
         if (body == null) {
           accessors = this.isReadonly ? `get` : `get set`
@@ -179,7 +185,7 @@ set {
         return `var ${this.name}: ${type} { ${accessors} }`
       }
       case 'kotlin': {
-        const type = this.type.getCode('kotlin')
+        const type = this.type.getCode('kotlin', { context: 'property' })
         let keyword = this.isReadonly ? 'val' : 'var'
         if (modifiers?.virtual) keyword = `abstract ${keyword}`
         const lines: string[] = []
@@ -207,9 +213,7 @@ set {
         return lines.join('\n')
       }
       default:
-        throw new Error(
-          `Language ${language} is not yet supported for properties!`
-        )
+        throw new Error(`Language ${language} is not yet supported for properties!`)
     }
   }
 }

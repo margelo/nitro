@@ -5,22 +5,37 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_HybridTestObjectSwiftKotlinSpec_Person.hpp"
+#include <NitroTest/private/JVariant_HybridTestObjectSwiftKotlinSpec_Person.hpp>
+#include <NitroTest/private/JHybridTestObjectSwiftKotlinSpec.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroTest/private/JPerson.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_HybridTestObjectSwiftKotlinSpec_Person to std::variant<std::shared_ptr<HybridTestObjectSwiftKotlinSpec>, Person>
-   */
-  std::variant<std::shared_ptr<HybridTestObjectSwiftKotlinSpec>, Person> JVariant_HybridTestObjectSwiftKotlinSpec_Person::toCpp() const {
-    if (isInstanceOf(JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::First::javaClassStatic())) {
-      // It's a `std::shared_ptr<HybridTestObjectSwiftKotlinSpec>`
-      auto jniValue = static_cast<const JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::First*>(this)->getValue();
-      return jniValue->getJHybridTestObjectSwiftKotlinSpec();
-    } else if (isInstanceOf(JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::Second::javaClassStatic())) {
-      // It's a `Person`
-      auto jniValue = static_cast<const JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::Second*>(this)->getValue();
-      return jniValue->toCpp();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_HybridTestObjectSwiftKotlinSpec_Person::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_HybridTestObjectSwiftKotlinSpec_Person> JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::First::create(jni::alias_ref<JHybridTestObjectSwiftKotlinSpecJavaPart> value) {
+    static const auto method = JVariant_HybridTestObjectSwiftKotlinSpec_Person::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_HybridTestObjectSwiftKotlinSpec_Person>(jni::alias_ref<JHybridTestObjectSwiftKotlinSpecJavaPart>)>("createFirst");
+    return method(JVariant_HybridTestObjectSwiftKotlinSpec_Person::javaClassStatic(), value);
+  }
+
+  JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::First::Value JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JHybridTestObjectSwiftKotlinSpecJavaPart>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_HybridTestObjectSwiftKotlinSpec_Person> JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::Second::create(jni::alias_ref<JPerson> value) {
+    static const auto method = JVariant_HybridTestObjectSwiftKotlinSpec_Person::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_HybridTestObjectSwiftKotlinSpec_Person>(jni::alias_ref<JPerson>)>("createSecond");
+    return method(JVariant_HybridTestObjectSwiftKotlinSpec_Person::javaClassStatic(), value);
+  }
+
+  JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::Second::Value JVariant_HybridTestObjectSwiftKotlinSpec_Person_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<JPerson>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

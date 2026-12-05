@@ -7,14 +7,15 @@
 
 #pragma once
 
-#include "Promise.hpp"
+#include "JNIConverter+Error.hpp"
+#include <NitroModules/Promise.hpp>
+#include <exception>
 #include <fbjni/fbjni.h>
-#include <mutex>
-#include <variant>
+#include <utility>
 
 namespace margelo::nitro {
 
-using namespace facebook;
+namespace jni = facebook::jni;
 
 struct JOnResolvedCallback : public jni::JavaClass<JOnResolvedCallback> {
   static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/core/Promise$OnResolvedCallback;";
@@ -33,15 +34,13 @@ struct JOnRejectedCallback : public jni::JavaClass<JOnRejectedCallback> {
 };
 
 /**
- * Represents a Promise implemented in Java.
+ * JNI wrapper around the shared C++ Promise.
+ * Calls and destruction require an attached calling thread.
  */
 class JPromise final : public jni::HybridClass<JPromise> {
 public:
   static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/core/Promise;";
   using ResultType = jni::global_ref<jni::JObject>;
-  using ErrorType = jni::global_ref<jni::JThrowable>;
-  using OnResolvedFunc = std::function<void(jni::alias_ref<jni::JObject>)>;
-  using OnRejectedFunc = std::function<void(jni::alias_ref<jni::JThrowable>)>;
 
 private:
   /**
@@ -60,85 +59,33 @@ public:
   }
 
 public:
-  ~JPromise() override {
-    if (isPending()) [[unlikely]] {
-      jni::ThreadScope::WithClassLoader([&]() {
-        std::runtime_error error("Timeouted: JPromise was destroyed!");
-        this->reject(jni::getJavaExceptionForCppException(std::make_exception_ptr(error)));
-      });
-    }
-  }
-
-public:
   void resolve(jni::alias_ref<jni::JObject> result) {
-    std::unique_lock lock(_mutex);
-    jni::global_ref<jni::JObject> globalResult = jni::make_global(result);
-    _state = globalResult;
-    for (const auto& onResolved : _onResolvedListeners) {
-      onResolved(result);
-    }
+    _promise.resolve(jni::make_global(result));
   }
   void reject(jni::alias_ref<jni::JThrowable> error) {
-    std::unique_lock lock(_mutex);
-    jni::global_ref<jni::JThrowable> globalError = jni::make_global(error);
-    _state = globalError;
-    for (const auto& onRejected : _onRejectedListeners) {
-      onRejected(error);
-    }
+    _promise.reject(JNIConverter<std::exception_ptr, jni::local_ref<jni::JThrowable>>::fromJNI(error));
+  }
+  void reject(std::exception_ptr error) {
+    _promise.reject(std::move(error));
   }
 
 public:
-  void addOnResolvedListener(OnResolvedFunc&& onResolved) {
-    std::unique_lock lock(_mutex);
-    if (auto result = std::get_if<ResultType>(&_state)) {
-      // Promise is already resolved! Call the callback immediately
-      onResolved(*result);
-    } else {
-      // Promise is not yet resolved, put the listener in our queue.
-      _onResolvedListeners.push_back(std::move(onResolved));
-    }
-  }
-  void addOnRejectedListener(OnRejectedFunc&& onRejected) {
-    std::unique_lock lock(_mutex);
-    if (auto error = std::get_if<ErrorType>(&_state)) {
-      // Promise is already rejected! Call the callback immediately
-      onRejected(*error);
-    } else {
-      // Promise is not yet rejected, put the listener in our queue.
-      _onRejectedListeners.push_back(std::move(onRejected));
-    }
+  /** Borrow the shared state while this JNI owner is alive. Wiring listeners requires an attached thread. */
+  const Promise<ResultType>& getPromise() const {
+    return _promise;
   }
 
 private:
+  void rejectJava(jni::alias_ref<jni::JThrowable> error) {
+    reject(error);
+  }
   void addOnResolvedListenerJava(jni::alias_ref<JOnResolvedCallback> callback) {
-    std::unique_lock lock(_mutex);
-    if (auto result = std::get_if<ResultType>(&_state)) {
-      // Promise is already resolved! Call the callback immediately
-      callback->onResolved(*result);
-    } else {
-      // Promise is not yet resolved, put the listener in our queue.
-      auto sharedCallback = jni::make_global(callback);
-      _onResolvedListeners.emplace_back(
-          [sharedCallback = std::move(sharedCallback)](const auto& result) { sharedCallback->onResolved(result); });
-    }
+    _promise.addOnResolvedListener([callback = jni::make_global(callback)](const ResultType& result) { callback->onResolved(result); });
   }
   void addOnRejectedListenerJava(jni::alias_ref<JOnRejectedCallback> callback) {
-    std::unique_lock lock(_mutex);
-    if (auto error = std::get_if<ErrorType>(&_state)) {
-      // Promise is already rejected! Call the callback immediately
-      callback->onRejected(*error);
-    } else {
-      // Promise is not yet rejected, put the listener in our queue.
-      auto sharedCallback = jni::make_global(callback);
-      _onRejectedListeners.emplace_back(
-          [sharedCallback = std::move(sharedCallback)](const auto& error) { sharedCallback->onRejected(error); });
-    }
-  }
-
-private:
-  [[nodiscard]]
-  bool isPending() const noexcept {
-    return std::holds_alternative<std::monostate>(_state);
+    _promise.addOnRejectedListener([callback = jni::make_global(callback)](const std::exception_ptr& error) {
+      callback->onRejected(JNIConverter<std::exception_ptr, jni::local_ref<jni::JThrowable>>::toJNI(error));
+    });
   }
 
 private:
@@ -147,17 +94,14 @@ private:
 private:
   friend HybridBase;
   using HybridBase::HybridBase;
-  std::variant<std::monostate, ResultType, ErrorType> _state;
-  std::vector<OnResolvedFunc> _onResolvedListeners;
-  std::vector<OnRejectedFunc> _onRejectedListeners;
-  std::mutex _mutex;
+  Promise<ResultType> _promise = Promise<ResultType>::pending();
 
 public:
   static void registerNatives() {
     registerHybrid({
         makeNativeMethod("initHybrid", JPromise::initHybrid),
         makeNativeMethod("nativeResolve", JPromise::resolve),
-        makeNativeMethod("nativeReject", JPromise::reject),
+        makeNativeMethod("nativeReject", JPromise::rejectJava),
         makeNativeMethod("addOnResolvedListener", JPromise::addOnResolvedListenerJava),
         makeNativeMethod("addOnRejectedListener", JPromise::addOnRejectedListenerJava),
     });

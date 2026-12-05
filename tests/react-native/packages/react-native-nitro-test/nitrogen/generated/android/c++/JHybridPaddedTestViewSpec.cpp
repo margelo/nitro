@@ -5,15 +5,22 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridPaddedTestViewSpec.hpp"
-
-
-
-
+#include <NitroTest/private/JHybridPaddedTestViewSpec.hpp>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridPaddedTestViewSpec> JHybridPaddedTestViewSpec::JavaPart::getJHybridPaddedTestViewSpec() {
+  JHybridPaddedTestViewSpec::~JHybridPaddedTestViewSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridPaddedTestViewSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridPaddedTestViewSpec> JHybridPaddedTestViewSpecJavaPart::getJHybridPaddedTestViewSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridPaddedTestViewSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -26,7 +33,13 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridPaddedTestViewSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridPaddedTestViewSpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridPaddedTestViewSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridPaddedTestViewSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridPaddedTestViewSpec::JavaPart!");
@@ -41,9 +54,9 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  
+
 
   // Methods
-  
+
 
 } // namespace margelo::nitro::test

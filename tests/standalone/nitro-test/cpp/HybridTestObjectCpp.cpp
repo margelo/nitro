@@ -6,24 +6,75 @@
 //
 
 #include "HybridTestObjectCpp.hpp"
-#include <NitroModules/AnyMap.hpp>
+#include "vendor/json/json.hpp"
+#include <NitroModules/AnyJSON.hpp>
 #include <NitroModules/NitroLogger.hpp>
 #include <NitroModules/ThreadPool.hpp>
+#include <NitroTestExternal/HybridSharedSpecializationsCppSpec.hpp>
 #include <chrono>
 #include <sstream>
 #include <thread>
 
-#include "HybridBase.hpp"
-#include "HybridChild.hpp"
-#include "HybridSomeInternalObject.hpp"
+#include "HybridCppBase.hpp"
+#include "HybridCppChild.hpp"
+#include "HybridCppGrandchild.hpp"
 
 namespace margelo::nitro::test {
+
+const std::shared_ptr<const HybridClass>& HybridTestObjectCpp::Class::get() {
+  static const auto hybridClass = HybridClass::create<Class>(
+      [](HybridClass& clazz) { clazz.registerRawHybridMethod("rawJsiFunc", 0, &HybridTestObjectCpp::rawJsiFunc); });
+  return hybridClass;
+}
+
+HybridTestObjectCpp::HybridTestObjectCpp(const std::optional<HybridPlatformObjectSpecCxx>& nativeFactory)
+    : _nativeFactory(nativeFactory.has_value() ? nativeFactory.value() : HybridPlatformObjectSpecCxx::create()) {}
 
 size_t HybridTestObjectCpp::getExternalMemorySize() noexcept {
   return _string.size();
 }
 
+double HybridTestObjectCpp::getReadonlyNumber() {
+  return 42.0;
+}
+
+double HybridTestObjectCpp::getSharedNumber() {
+  return _sharedNumber.load(std::memory_order_relaxed);
+}
+
+void HybridTestObjectCpp::setSharedNumber(double value) {
+  _sharedNumber.store(value, std::memory_order_relaxed);
+}
+
+double HybridTestObjectCpp::staticAdd(double a, double b) {
+  return a + b;
+}
+
+bool HybridTestObjectCpp::staticNegate(bool value) {
+  return !value;
+}
+
+std::string HybridTestObjectCpp::staticConcat(const std::string& a, const std::string& b) {
+  return a + b;
+}
+
+StaticPoint HybridTestObjectCpp::staticBouncePoint(const StaticPoint& point) {
+  return point;
+}
+
+void HybridTestObjectCpp::staticThrow(const std::string& message) {
+  throw std::runtime_error(message);
+}
+
 // Properties
+double HybridTestObjectCpp::getComputedValue() {
+  return _computedValueStorage * 2;
+}
+
+void HybridTestObjectCpp::setComputedValue(double value) {
+  _computedValueStorage = value + 1;
+}
+
 double HybridTestObjectCpp::getNumberValue() {
   return _number;
 }
@@ -64,11 +115,11 @@ void HybridTestObjectCpp::setUint64Value(uint64_t uint64Value) {
   _uint64Value = uint64Value;
 }
 
-NullType HybridTestObjectCpp::getNullValue() {
+nitro::NullType HybridTestObjectCpp::getNullValue() {
   return _null;
 }
 
-void HybridTestObjectCpp::setNullValue(NullType value) {
+void HybridTestObjectCpp::setNullValue(nitro::NullType value) {
   _null = value;
 }
 
@@ -136,7 +187,7 @@ std::optional<Powertrain> HybridTestObjectCpp::getOptionalEnum() {
   return _optionalEnum;
 }
 
-void HybridTestObjectCpp::setOptionalEnum(std::optional<Powertrain> optionalEnum) {
+void HybridTestObjectCpp::setOptionalEnum(const std::optional<Powertrain>& optionalEnum) {
   _optionalEnum = optionalEnum;
 }
 
@@ -144,7 +195,7 @@ std::optional<OldEnum> HybridTestObjectCpp::getOptionalOldEnum() {
   return _optionalOldEnum;
 }
 
-void HybridTestObjectCpp::setOptionalOldEnum(std::optional<OldEnum> optionalOldEnum) {
+void HybridTestObjectCpp::setOptionalOldEnum(const std::optional<OldEnum>& optionalOldEnum) {
   _optionalOldEnum = optionalOldEnum;
 }
 
@@ -152,11 +203,11 @@ std::optional<TruckPowertrain> HybridTestObjectCpp::getOptionalEnumPlusOne() {
   return _optionalEnumPlusOne;
 }
 
-void HybridTestObjectCpp::setOptionalEnumPlusOne(std::optional<TruckPowertrain> optionalEnumPlusOne) {
+void HybridTestObjectCpp::setOptionalEnumPlusOne(const std::optional<TruckPowertrain>& optionalEnumPlusOne) {
   _optionalEnumPlusOne = optionalEnumPlusOne;
 }
 
-std::optional<std::function<void(double)>> HybridTestObjectCpp::getOptionalCallback() {
+std::optional<Callback<void(double /* value */)>> HybridTestObjectCpp::getOptionalCallback() {
   return _optionalCallback;
 }
 
@@ -200,7 +251,7 @@ void HybridTestObjectCpp::setIsTextValue(const std::string& isTextValue) {
   _isTextValue = isTextValue;
 }
 
-void HybridTestObjectCpp::setOptionalCallback(const std::optional<std::function<void(double)>>& callback) {
+void HybridTestObjectCpp::setOptionalCallback(const std::optional<Callback<void(double /* value */)>>& callback) {
   _optionalCallback = callback;
 }
 
@@ -226,10 +277,10 @@ CustomString HybridTestObjectCpp::bounceCustomType(CustomString value) {
 }
 
 void HybridTestObjectCpp::multipleArguments(double num, const std::string& str, bool boo) {
-  Logger::log(LogLevel::Info, TAG, "Arguments received! num: %f | str: %s | boo: %i", num, str.c_str(), boo);
+  Logger::log(LogLevel::Info, Class::name, "Arguments received! num: %f | str: %s | boo: %i", num, str.c_str(), boo);
 }
 
-NullType HybridTestObjectCpp::bounceNull(NullType value) {
+nitro::NullType HybridTestObjectCpp::bounceNull(nitro::NullType value) {
   return value;
 }
 
@@ -276,36 +327,126 @@ std::vector<Powertrain> HybridTestObjectCpp::bounceEnums(const std::vector<Power
 }
 
 void HybridTestObjectCpp::complexEnumCallback(const std::vector<Powertrain>& array,
-                                              const std::function<void(const std::vector<Powertrain>& /* array */)>& callback) {
+                                              const Callback<void(const std::vector<Powertrain>& /* array */)>& callback) {
   callback(array);
 }
 
-std::vector<std::shared_ptr<HybridChildSpec>>
-HybridTestObjectCpp::bounceHybridObjects(const std::vector<std::shared_ptr<HybridChildSpec>>& array) {
+std::vector<Powertrain>
+HybridTestObjectCpp::callEnumArrayCallback(const std::vector<Powertrain>& array,
+                                           const Callback<std::vector<Powertrain>(const std::vector<Powertrain>&)>& callback) {
+  return callback.callSync(array);
+}
+
+Callback<std::vector<Powertrain>(const std::vector<Powertrain>&)> HybridTestObjectCpp::getEnumArrayCallback() {
+  return Callback<std::vector<Powertrain>(const std::vector<Powertrain>&)>::make(
+      [](const std::vector<Powertrain>& array) { return array; });
+}
+
+Promise<std::vector<Powertrain>>
+HybridTestObjectCpp::callEnumArrayPromiseCallback(const Callback<Promise<std::vector<Powertrain>>()>& callback) {
+  return Promise<std::vector<Powertrain>>::async([=]() {
+    Promise<std::vector<Powertrain>> promise = callback().await().get();
+    return promise.await().get();
+  });
+}
+
+Promise<std::vector<Powertrain>> HybridTestObjectCpp::awaitEnumArrayPromise(const Promise<std::vector<Powertrain>>& promise) {
+  return Promise<std::vector<Powertrain>>::async([=]() { return promise.await().get(); });
+}
+
+std::vector<std::vector<std::optional<Person>>> HybridTestObjectCpp::callNestedStructCallback(
+    const std::vector<std::vector<std::optional<Person>>>& value,
+    const Callback<std::vector<std::vector<std::optional<Person>>>(const std::vector<std::vector<std::optional<Person>>>&)>& callback) {
+  return callback.callSync(value);
+}
+
+std::vector<uint64_t> HybridTestObjectCpp::bounceUnsignedArray(const std::vector<uint64_t>& array) {
   return array;
 }
 
-std::vector<std::function<void()>> HybridTestObjectCpp::bounceFunctions(const std::vector<std::function<void()>>& functions) {
+std::vector<std::vector<uint64_t>> HybridTestObjectCpp::bounceNestedUnsignedArray(const std::vector<std::vector<uint64_t>>& array) {
+  return array;
+}
+
+std::optional<std::vector<uint64_t>> HybridTestObjectCpp::bounceOptionalUnsignedArray(const std::optional<std::vector<uint64_t>>& array) {
+  return array;
+}
+
+Promise<std::vector<uint64_t>> HybridTestObjectCpp::bounceUnsignedArrayAsync(const std::vector<uint64_t>& array) {
+  return Promise<std::vector<uint64_t>>::async([=]() { return array; });
+}
+
+std::vector<uint64_t>
+HybridTestObjectCpp::callUnsignedArrayCallback(const std::vector<uint64_t>& array,
+                                               const Callback<std::vector<uint64_t>(const std::vector<uint64_t>&)>& callback) {
+  return callback.callSync(array);
+}
+
+std::variant<uint64_t, std::string> HybridTestObjectCpp::bounceUnsignedVariant(const std::variant<uint64_t, std::string>& variant) {
+  return variant;
+}
+
+std::variant<std::vector<uint64_t>, std::string>
+HybridTestObjectCpp::bounceUnsignedArrayVariant(const std::variant<std::vector<uint64_t>, std::string>& variant) {
+  return variant;
+}
+
+std::unordered_map<std::string, uint64_t> HybridTestObjectCpp::bounceUnsignedMap(const std::unordered_map<std::string, uint64_t>& map) {
+  return map;
+}
+
+std::unordered_map<std::string, std::vector<uint64_t>>
+HybridTestObjectCpp::bounceUnsignedArrayMap(const std::unordered_map<std::string, std::vector<uint64_t>>& map) {
+  return map;
+}
+
+Promise<uint64_t> HybridTestObjectCpp::bounceUnsignedAsync(uint64_t value) {
+  return Promise<uint64_t>::async([=]() { return value; });
+}
+
+Promise<uint64_t> HybridTestObjectCpp::callUnsignedCallbackAsync(uint64_t value, const Callback<uint64_t(uint64_t)>& callback) {
+  return callback.callAsync(value);
+}
+
+Promise<std::vector<uint64_t>>
+HybridTestObjectCpp::callUnsignedArrayCallbackAsync(const std::vector<uint64_t>& array,
+                                                    const Callback<std::vector<uint64_t>(const std::vector<uint64_t>&)>& callback) {
+  return callback.callAsync(array);
+}
+
+Promise<std::vector<std::vector<uint64_t>>>
+HybridTestObjectCpp::bounceNestedUnsignedArrayAsync(const std::vector<std::vector<uint64_t>>& array) {
+  return Promise<std::vector<std::vector<uint64_t>>>::async([=]() { return array; });
+}
+
+std::vector<std::vector<uint64_t>> HybridTestObjectCpp::callNestedUnsignedArrayCallback(
+    const std::vector<std::vector<uint64_t>>& array,
+    const Callback<std::vector<std::vector<uint64_t>>(const std::vector<std::vector<uint64_t>>&)>& callback) {
+  return callback.callSync(array);
+}
+
+std::vector<HybridChildSpecCxx> HybridTestObjectCpp::bounceHybridObjects(const std::vector<HybridChildSpecCxx>& array) {
+  return array;
+}
+
+std::vector<Callback<void()>> HybridTestObjectCpp::bounceFunctions(const std::vector<Callback<void()>>& functions) {
   return functions;
 }
 
-std::vector<std::shared_ptr<AnyMap>> HybridTestObjectCpp::bounceMaps(const std::vector<std::shared_ptr<AnyMap>>& maps) {
+std::vector<AnyJSON> HybridTestObjectCpp::bounceMaps(const std::vector<AnyJSON>& maps) {
   return maps;
 }
 
-std::vector<std::shared_ptr<Promise<double>>>
-HybridTestObjectCpp::bouncePromises(const std::vector<std::shared_ptr<Promise<double>>>& promises) {
+std::vector<Promise<double>> HybridTestObjectCpp::bouncePromises(const std::vector<Promise<double>>& promises) {
   return promises;
 }
 
-std::vector<std::shared_ptr<ArrayBuffer>>
-HybridTestObjectCpp::bounceArrayBuffers(const std::vector<std::shared_ptr<ArrayBuffer>>& arrayBuffers) {
+std::vector<ArrayBuffer> HybridTestObjectCpp::bounceArrayBuffers(const std::vector<ArrayBuffer>& arrayBuffers) {
   return arrayBuffers;
 }
 
-std::vector<std::optional<std::string>>
-HybridTestObjectCpp::bounceOptionals(const std::vector<std::optional<std::string>>& strings,
-                                     const std::vector<std::optional<std::shared_ptr<ArrayBuffer>>>& /* arrayBuffers */) {
+std::vector<std::optional<std::string>> HybridTestObjectCpp::bounceOptionals(const std::vector<std::optional<std::string>>& strings,
+                                                                             const std::vector<std::optional<ArrayBuffer>>& arrayBuffers) {
   return strings;
 }
 
@@ -334,64 +475,95 @@ std::unordered_map<std::string, std::optional<std::variant<nitro::NullType, std:
   return map;
 }
 
-std::shared_ptr<AnyMap> HybridTestObjectCpp::createMap() {
-  auto map = AnyMap::make();
-  map->setDouble("number", getNumberValue());
-  map->setBoolean("bool", getBoolValue());
-  map->setString("string", getStringValue());
-  map->setInt64("int64", getInt64Value());
-  map->setNull("null");
-  std::vector<AnyValue> array{getNumberValue(), getBoolValue(), getStringValue(), getInt64Value()};
-  map->setArray("array", array);
-  std::vector<AnyValue> nestedArray{getNumberValue(), getBoolValue(), getStringValue(), getInt64Value(), array};
-  map->setObject("object", {{"number", getNumberValue()},
-                            {"bool", getBoolValue()},
-                            {"string", getStringValue()},
-                            {"int64", getInt64Value()},
-                            {"null", nitro::null},
-                            {"array", nestedArray}});
+AnyJSON HybridTestObjectCpp::createMap() {
+  auto array = nlohmann::json::array({getNumberValue(), getBoolValue(), getStringValue(), getInt64Value()});
+  nlohmann::json object = {
+      {"number", getNumberValue()}, {"bool", getBoolValue()}, {"string", getStringValue()},
+      {"int64", getInt64Value()},   {"null", nullptr},        {"array", array},
+  };
+  auto nestedObject = object;
+  nestedObject["array"].push_back(array);
+  object["object"] = std::move(nestedObject);
+  return AnyJSON{object.dump()};
+}
+
+AnyJSON HybridTestObjectCpp::mapRoundtrip(const AnyJSON& map) {
   return map;
 }
 
-std::shared_ptr<AnyMap> HybridTestObjectCpp::mapRoundtrip(const std::shared_ptr<AnyMap>& map) {
-  return map;
-}
-
-std::vector<std::string> HybridTestObjectCpp::getMapKeys(const std::shared_ptr<AnyMap>& map) {
-  return map->getAllKeys();
-}
-
-std::shared_ptr<AnyMap> HybridTestObjectCpp::mergeMaps(const std::shared_ptr<AnyMap>& a, const std::shared_ptr<AnyMap>& b) {
-  a->merge(b);
-  return a;
-}
-
-std::shared_ptr<AnyMap> HybridTestObjectCpp::copyAnyMap(const std::shared_ptr<AnyMap>& map) {
-  auto keys = map->getAllKeys();
-  auto newMap = AnyMap::make(keys.size());
-  for (const auto& key : keys) {
-    auto any = map->getAny(key);
-    newMap->setAny(key, any);
+std::vector<std::string> HybridTestObjectCpp::getMapKeys(const AnyJSON& map) {
+  const auto object = nlohmann::json::parse(map.stringRepresentation);
+  if (!object.is_object()) {
+    throw std::invalid_argument("getMapKeys() expects a JSON object.");
   }
-  return newMap;
+  std::vector<std::string> keys;
+  keys.reserve(object.size());
+  for (const auto& [key, value] : object.items()) {
+    keys.push_back(key);
+  }
+  return keys;
+}
+
+AnyJSON HybridTestObjectCpp::mergeMaps(const AnyJSON& a, const AnyJSON& b) {
+  auto first = nlohmann::json::parse(a.stringRepresentation);
+  const auto second = nlohmann::json::parse(b.stringRepresentation);
+  if (!first.is_object() || !second.is_object()) {
+    throw std::invalid_argument("mergeMaps() expects two JSON objects.");
+  }
+  first.update(second);
+  return AnyJSON{first.dump()};
+}
+
+AnyJSON HybridTestObjectCpp::copyAnyMap(const AnyJSON& map) {
+  return map;
+}
+
+AnyJSON HybridTestObjectCpp::createJSON(const std::string& json) {
+  // Keep the text unvalidated so malformed input reaches JSIConverter<AnyJSON>::toJSI.
+  return AnyJSON{json};
+}
+
+Promise<AnyJSON> HybridTestObjectCpp::createJSONAsync(const std::string& json) {
+  return Promise<AnyJSON>::async([json]() { return AnyJSON{json}; });
+}
+
+Promise<AnyJSON> HybridTestObjectCpp::createResolvedJSON(const std::string& json) {
+  return Promise<AnyJSON>::resolved(AnyJSON{json});
+}
+
+Promise<AnyJSON> HybridTestObjectCpp::createPendingJSON() {
+  if (_pendingJSON) {
+    throw std::runtime_error("A pending JSON Promise is already waiting for completion.");
+  }
+  _pendingJSON = Promise<AnyJSON>::pending();
+  return _pendingJSON.value();
+}
+
+void HybridTestObjectCpp::resolvePendingJSONOnWorker(const std::string& json) {
+  if (!_pendingJSON) {
+    throw std::runtime_error("No pending JSON Promise is waiting for completion.");
+  }
+  // Only JS calls access the slot; the worker owns the extracted Promise.
+  auto promise = std::move(_pendingJSON.value());
+  _pendingJSON.reset();
+  ThreadPool::shared().run([promise = std::move(promise), json]() { promise.resolve(AnyJSON{json}); });
 }
 
 double HybridTestObjectCpp::funcThatThrows() {
   throw std::runtime_error("This function will only work after sacrificing seven lambs!");
 }
 
-std::shared_ptr<Promise<void>> HybridTestObjectCpp::callCallbackThatReturnsPromiseVoid(
-    const std::function<std::shared_ptr<Promise<std::shared_ptr<Promise<void>>>>()>& callback) {
+Promise<void> HybridTestObjectCpp::callCallbackThatReturnsPromiseVoid(const Callback<Promise<void>()>& callback) {
   return Promise<void>::async([=]() {
-    std::shared_ptr<Promise<std::shared_ptr<Promise<void>>>> callPromise = callback();
-    std::future<std::shared_ptr<Promise<void>>> callFuture = callPromise->await();
-    std::shared_ptr<Promise<void>> resultPromise = callFuture.get();
-    std::future<void> future = resultPromise->await();
-    future.wait();
+    Promise<Promise<void>> callPromise = callback();
+    std::future<Promise<void>> callFuture = callPromise.await();
+    Promise<void> resultPromise = callFuture.get();
+    std::future<void> future = resultPromise.await();
+    future.get();
   });
 }
 
-std::shared_ptr<Promise<void>> HybridTestObjectCpp::funcThatThrowsBeforePromise() {
+Promise<void> HybridTestObjectCpp::funcThatThrowsBeforePromise() {
   throw std::runtime_error("This function will only work after sacrificing eight lambs!");
 }
 
@@ -399,7 +571,7 @@ void HybridTestObjectCpp::throwError(const std::exception_ptr& error) {
   std::rethrow_exception(error);
 }
 
-std::string HybridTestObjectCpp::tryOptionalParams(double /* num */, bool /* boo */, const std::optional<std::string>& str) {
+std::string HybridTestObjectCpp::tryOptionalParams(double /* num */, bool /* value */, const std::optional<std::string>& str) {
   if (str.has_value()) {
     return str.value();
   } else {
@@ -407,23 +579,16 @@ std::string HybridTestObjectCpp::tryOptionalParams(double /* num */, bool /* boo
   }
 }
 
-std::string HybridTestObjectCpp::tryMiddleParam(double /* num */, std::optional<bool> /* boo */, const std::string& str) {
+std::string HybridTestObjectCpp::tryMiddleParam(double /* num */, const std::optional<bool>& boo, const std::string& str) {
   return str;
 }
 
-std::optional<Powertrain> HybridTestObjectCpp::tryOptionalEnum(std::optional<Powertrain> value) {
+std::optional<Powertrain> HybridTestObjectCpp::tryOptionalEnum(const std::optional<Powertrain>& value) {
   return value;
 }
 
-bool HybridTestObjectCpp::tryTrailingOptional(double /* num */, const std::string& /* str */, std::optional<bool> boo) {
+bool HybridTestObjectCpp::tryTrailingOptional(double /* num */, const std::string& str, const std::optional<bool>& boo) {
   return boo.has_value() ? boo.value() : false;
-}
-
-std::chrono::system_clock::time_point HybridTestObjectCpp::add1Hour(std::chrono::system_clock::time_point date) {
-  return date + std::chrono::hours(1);
-}
-std::chrono::system_clock::time_point HybridTestObjectCpp::currentDate() {
-  return std::chrono::system_clock::now();
 }
 
 std::variant<double, std::string>
@@ -437,12 +602,14 @@ HybridTestObjectCpp::passVariant(const std::variant<bool, std::vector<double>, s
   }
 }
 
-std::variant<std::shared_ptr<HybridBaseSpec>, OptionalWrapper>
-HybridTestObjectCpp::passAllEmptyObjectVariant(const std::variant<std::shared_ptr<HybridBaseSpec>, OptionalWrapper>& variant) {
+std::variant<HybridBaseSpecCxx, OptionalWrapper>
+HybridTestObjectCpp::passAllEmptyObjectVariant(const std::variant<HybridBaseSpecCxx, OptionalWrapper>& variant) {
   return variant;
 }
 
-ComplexVariant HybridTestObjectCpp::bounceComplexVariant(const ComplexVariant& variant) {
+std::variant<ArrayBuffer, Callback<void(double /* value */)>, WrappedJsStruct, Promise<double>, AnyJSON>
+HybridTestObjectCpp::bounceComplexVariant(
+    const std::variant<ArrayBuffer, Callback<void(double /* value */)>, WrappedJsStruct, Promise<double>, AnyJSON>& variant) {
   return variant;
 }
 
@@ -506,36 +673,43 @@ std::unordered_map<std::string, std::string> HybridTestObjectCpp::extractMap(con
   return mapWrapper.map;
 }
 
-std::shared_ptr<Promise<int64_t>> HybridTestObjectCpp::calculateFibonacciAsync(double value) {
+Promise<int64_t> HybridTestObjectCpp::calculateFibonacciAsync(double value) {
   return Promise<int64_t>::async([this, value]() -> int64_t { return this->calculateFibonacci(value); });
 }
 
-std::shared_ptr<Promise<void>> HybridTestObjectCpp::wait(double seconds) {
+Promise<void> HybridTestObjectCpp::wait(double seconds) {
   return Promise<void>::async([=]() {
     std::chrono::nanoseconds nanoseconds(static_cast<int64_t>(seconds * 1'000'000'000));
     std::this_thread::sleep_for(nanoseconds);
   });
 }
 
-void HybridTestObjectCpp::callCallback(const std::function<void()>& callback) {
+void HybridTestObjectCpp::callCallback(const Callback<void()>& callback) {
   callback();
 }
 
-std::function<void(double)> HybridTestObjectCpp::createNativeCallback(const std::function<void(double /* num */)>& wrappingJsCallback) {
-  return [=](double num) { wrappingJsCallback(num); };
+void HybridTestObjectCpp::callInlineCallback(const InlineCallback<void()>& callback) {
+  callback.call();
 }
 
-void HybridTestObjectCpp::callWithOptional(std::optional<double> value,
-                                           const std::function<void(std::optional<double> /* maybe */)>& callback) {
+double HybridTestObjectCpp::callInlineCallbackWithValue(double value, const InlineCallback<double(double)>& callback) {
+  return callback.call(value);
+}
+
+Callback<void(double /* num */)> HybridTestObjectCpp::createNativeCallback(const Callback<void(double /* num */)>& wrappingJsCallback) {
+  return Callback<void(double)>::make([=](double num) { wrappingJsCallback(num); });
+}
+
+void HybridTestObjectCpp::callWithOptional(const std::optional<double>& value,
+                                           const Callback<void(const std::optional<double>& /* maybe */)>& callback) {
   callback(value);
 }
 
-std::shared_ptr<Promise<double>> HybridTestObjectCpp::callSumUpNTimes(const std::function<std::shared_ptr<Promise<double>>()>& callback,
-                                                                      double n) {
+Promise<double> HybridTestObjectCpp::callSumUpNTimes(const Callback<double()>& callback, double n) {
   return Promise<double>::async([=]() {
     double result = 0;
     for (size_t i = 0; i < n; i++) {
-      std::future<double> future = callback()->await();
+      std::future<double> future = callback().await();
       double current = future.get();
       result += current;
     }
@@ -543,34 +717,32 @@ std::shared_ptr<Promise<double>> HybridTestObjectCpp::callSumUpNTimes(const std:
   });
 }
 
-std::shared_ptr<Promise<double>>
-HybridTestObjectCpp::callbackAsyncPromise(const std::function<std::shared_ptr<Promise<std::shared_ptr<Promise<double>>>>()>& callback) {
+Promise<double> HybridTestObjectCpp::callbackAsyncPromise(const Callback<Promise<double>()>& callback) {
   return Promise<double>::async([=]() {
-    std::future<std::shared_ptr<Promise<double>>> future = callback()->await();
-    std::shared_ptr<Promise<double>> promise = future.get();
-    std::future<double> innerFuture = promise->await();
+    std::future<Promise<double>> future = callback().await();
+    Promise<double> promise = future.get();
+    std::future<double> innerFuture = promise.await();
     double innerResult = innerFuture.get();
     return innerResult;
   });
 }
 
-std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> HybridTestObjectCpp::callbackAsyncPromiseBuffer(
-    const std::function<std::shared_ptr<Promise<std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>>>>()>& callback) {
-  return Promise<std::shared_ptr<ArrayBuffer>>::async([=]() {
-    std::future<std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>>> future = callback()->await();
-    std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> promise = future.get();
-    std::future<std::shared_ptr<ArrayBuffer>> innerFuture = promise->await();
-    std::shared_ptr<ArrayBuffer> innerResult = innerFuture.get();
+Promise<ArrayBuffer> HybridTestObjectCpp::callbackAsyncPromiseBuffer(const Callback<Promise<ArrayBuffer>()>& callback) {
+  return Promise<ArrayBuffer>::async([=]() {
+    std::future<Promise<ArrayBuffer>> future = callback().await();
+    Promise<ArrayBuffer> promise = future.get();
+    std::future<ArrayBuffer> innerFuture = promise.await();
+    ArrayBuffer innerResult = innerFuture.get();
     return innerResult;
   });
 }
 
-std::function<void(double)> HybridTestObjectCpp::getComplexCallback() {
-  return [](double value) { Logger::log(LogLevel::Info, TAG, "Callback called with %f", value); };
+Callback<void(double /* value */)> HybridTestObjectCpp::getComplexCallback() {
+  return Callback<void(double)>::make([](double value) { Logger::log(LogLevel::Info, Class::name, "Callback called with %f", value); });
 }
 
-void HybridTestObjectCpp::twoOptionalCallbacks(double value, const std::optional<std::function<void(double /* value */)>>& first,
-                                               const std::optional<std::function<void(const std::string& /* value */)>>& second) {
+void HybridTestObjectCpp::twoOptionalCallbacks(double value, const std::optional<Callback<void(double /* value */)>>& first,
+                                               const std::optional<Callback<void(const std::string& /* value */)>>& second) {
   if (first.has_value()) {
     first.value()(value);
   }
@@ -579,61 +751,60 @@ void HybridTestObjectCpp::twoOptionalCallbacks(double value, const std::optional
   }
 }
 
-void HybridTestObjectCpp::errorCallback(const std::function<void(const std::exception_ptr& /* error */)>& onError) {
+void HybridTestObjectCpp::errorCallback(const Callback<void(const std::exception_ptr& /* error */)>& onError) {
   std::runtime_error error("Some Error!");
   onError(std::make_exception_ptr(error));
 }
 
-std::shared_ptr<Promise<double>>
-HybridTestObjectCpp::getValueFromJSCallbackAndWait(const std::function<std::shared_ptr<Promise<double>>()>& getValue) {
+Promise<double> HybridTestObjectCpp::getValueFromJSCallbackAndWait(const Callback<double()>& getValue) {
   return Promise<double>::async([=]() -> double {
-    std::shared_ptr<Promise<double>> promise = getValue();
-    std::future<double> future = promise->await();
+    Promise<double> promise = getValue();
+    std::future<double> future = promise.await();
     future.wait();
     double value = future.get();
     return value;
   });
 }
 
-std::shared_ptr<Promise<double>> HybridTestObjectCpp::awaitAndGetPromise(const std::shared_ptr<Promise<double>>& promise) {
-  auto newPromise = Promise<double>::create();
-  promise->addOnResolvedListener([=](double result) { newPromise->resolve(result); });
-  promise->addOnRejectedListener([=](const std::exception_ptr& error) { newPromise->reject(error); });
+Promise<double> HybridTestObjectCpp::awaitAndGetPromise(const Promise<double>& promise) {
+  auto newPromise = Promise<double>::pending();
+  promise.addOnResolvedListener([=](double result) { newPromise.resolve(std::move(result)); });
+  promise.addOnRejectedListener([=](const std::exception_ptr& error) { newPromise.reject(std::exception_ptr(error)); });
   return newPromise;
 }
 
-std::shared_ptr<Promise<Car>> HybridTestObjectCpp::awaitAndGetComplexPromise(const std::shared_ptr<Promise<Car>>& promise) {
-  auto newPromise = Promise<Car>::create();
-  promise->addOnResolvedListener([=](const Car& result) { newPromise->resolve(result); });
-  promise->addOnRejectedListener([=](const std::exception_ptr& error) { newPromise->reject(error); });
+Promise<Car> HybridTestObjectCpp::awaitAndGetComplexPromise(const Promise<Car>& promise) {
+  auto newPromise = Promise<Car>::pending();
+  promise.addOnResolvedListener([=](const Car& result) { newPromise.resolve(Car(result)); });
+  promise.addOnRejectedListener([=](const std::exception_ptr& error) { newPromise.reject(std::exception_ptr(error)); });
   return newPromise;
 }
 
-std::shared_ptr<Promise<void>> HybridTestObjectCpp::awaitPromise(const std::shared_ptr<Promise<void>>& promise) {
-  auto newPromise = Promise<void>::create();
-  promise->addOnResolvedListener([=]() { newPromise->resolve(); });
-  promise->addOnRejectedListener([=](const std::exception_ptr& error) { newPromise->reject(error); });
+Promise<void> HybridTestObjectCpp::awaitPromise(const Promise<void>& promise) {
+  auto newPromise = Promise<void>::pending();
+  promise.addOnResolvedListener([=]() { newPromise.resolve(); });
+  promise.addOnRejectedListener([=](const std::exception_ptr& error) { newPromise.reject(std::exception_ptr(error)); });
   return newPromise;
 }
 
-std::shared_ptr<Promise<void>> HybridTestObjectCpp::promiseThrows() {
+Promise<void> HybridTestObjectCpp::promiseThrows() {
   return Promise<void>::async([=]() { throw std::runtime_error("Promise throws :)"); });
 }
 
-std::shared_ptr<Promise<double>> HybridTestObjectCpp::promiseReturnsInstantly() {
+Promise<double> HybridTestObjectCpp::promiseReturnsInstantly() {
   return Promise<double>::resolved(55);
 }
 
-std::shared_ptr<Promise<double>> HybridTestObjectCpp::promiseReturnsInstantlyAsync() {
+Promise<double> HybridTestObjectCpp::promiseReturnsInstantlyAsync() {
   return Promise<double>::async([=]() { return 55; });
 }
 
-std::shared_ptr<Promise<double>> HybridTestObjectCpp::createPendingPromise() {
+Promise<double> HybridTestObjectCpp::createPendingPromise() {
   if (_pendingPromise) {
     throw std::runtime_error("A pending Promise is already waiting for completion.");
   }
-  _pendingPromise = Promise<double>::create();
-  return _pendingPromise;
+  _pendingPromise = Promise<double>::pending();
+  return _pendingPromise.value();
 }
 
 void HybridTestObjectCpp::resolvePendingPromiseOnWorker() {
@@ -641,41 +812,95 @@ void HybridTestObjectCpp::resolvePendingPromiseOnWorker() {
     throw std::runtime_error("No pending Promise is waiting for completion.");
   }
   // Only JS calls access the slot; the worker owns the extracted Promise.
-  auto promise = std::move(_pendingPromise);
-  ThreadPool::shared().run([promise = std::move(promise)]() { promise->resolve(55); });
+  auto promise = std::move(_pendingPromise.value());
+  _pendingPromise.reset();
+  ThreadPool::shared().run([promise = std::move(promise)]() { promise.resolve(55); });
 }
 
-std::shared_ptr<Promise<void>> HybridTestObjectCpp::promiseThatResolvesVoidInstantly() {
+Promise<void> HybridTestObjectCpp::promiseThatResolvesVoidInstantly() {
   return Promise<void>::resolved();
 }
 
-std::shared_ptr<Promise<std::optional<double>>> HybridTestObjectCpp::promiseThatResolvesToUndefined() {
+Promise<std::optional<double>> HybridTestObjectCpp::promiseThatResolvesToUndefined() {
   return Promise<std::optional<double>>::resolved(std::nullopt);
 }
 
-std::shared_ptr<Promise<std::optional<double>>> HybridTestObjectCpp::awaitNullablePromise() {
+Promise<std::optional<double>> HybridTestObjectCpp::awaitNullablePromise() {
   return Promise<std::optional<double>>::async([]() {
     auto promise = Promise<std::optional<double>>::resolved(std::nullopt);
-    return promise->await().get();
+    return promise.await().get();
   });
 }
 
-void HybridTestObjectCpp::callAll(const std::function<void()>& first, const std::function<void()>& second,
-                                  const std::function<void()>& third) {
+void HybridTestObjectCpp::callAll(const Callback<void()>& first, const Callback<void()>& second, const Callback<void()>& third) {
   first();
   second();
   third();
 }
 
-std::shared_ptr<Promise<void>>
-HybridTestObjectCpp::getValueFromJsCallback(const std::function<std::shared_ptr<Promise<std::string>>()>& callback,
-                                            const std::function<void(const std::string& /* valueFromJs */)>& andThenCall) {
+Promise<void> HybridTestObjectCpp::getValueFromJsCallback(const Callback<std::string()>& callback,
+                                                          const Callback<void(const std::string& /* valueFromJs */)>& andThenCall) {
   return Promise<void>::async([=]() {
-    std::shared_ptr<Promise<std::string>> promise = callback();
-    std::future<std::string> future = promise->await();
+    Promise<std::string> promise = callback();
+    std::future<std::string> future = promise.await();
     std::string jsValue = future.get();
     andThenCall(jsValue);
   });
+}
+
+void HybridTestObjectCpp::callSyncCallback(double value, const Callback<void(double /* value */)>& callback) {
+  callback.callSync(value);
+}
+
+Promise<double> HybridTestObjectCpp::callAsyncCallback(double value, const Callback<double(double /* value */)>& callback) {
+  return callback.callAsync(value);
+}
+
+Promise<void> HybridTestObjectCpp::callAsyncVoidCallback(const Callback<void()>& callback) {
+  return callback.callAsync();
+}
+
+Promise<bool> HybridTestObjectCpp::callAsyncBooleanCallback(bool value, const Callback<bool(bool /* value */)>& callback) {
+  return callback.callAsync(value);
+}
+
+Promise<double> HybridTestObjectCpp::awaitAsyncCallback(double value, const Callback<double(double /* value */)>& callback) {
+  return Promise<double>::async([=]() {
+    std::future<double> future = callback.callAsync(value).await();
+    double result = future.get();
+    return result + 1;
+  });
+}
+
+void HybridTestObjectCpp::callAndForgetCallback(double value, const Callback<double(double /* value */)>& callback) {
+  callback.callAndForget(value);
+}
+
+Promise<double> HybridTestObjectCpp::callNativeCallbackAsync(double value) {
+  auto callback = Callback<double(double)>::make([](double input) { return input * 2; });
+  return callback.callAsync(value);
+}
+
+Promise<void> HybridTestObjectCpp::callThrowingNativeCallbackAsync(const std::string& message) {
+  auto callback = Callback<void()>::make([message]() { throw std::runtime_error(message); });
+  return callback.callAsync();
+}
+
+void HybridTestObjectCpp::callThrowingNativeCallbackAndForget(const std::string& message) {
+  auto callback = Callback<void()>::make([message]() { throw std::runtime_error(message); });
+  callback.callAndForget();
+}
+
+Promise<double> HybridTestObjectCpp::callInlineCallbackThenEscape(double value,
+                                                                  const InlineCallback<double(double /* value */)>& callback) {
+  double first = callback.call(value);
+  Callback<double(double)> escaped = callback.escape();
+  return escaped.callAsync(first);
+}
+
+Callback<void(double /* value */)>
+HybridTestObjectCpp::getSharedNumberCallback(const std::shared_ptr<external::HybridSharedSpecializationsCppSpec>& shared) {
+  return shared->getNumberCallback();
 }
 
 Car HybridTestObjectCpp::getCar() {
@@ -707,6 +932,14 @@ void HybridTestObjectCpp::jsStyleObjectAsParameters(const JsStyleStruct& params)
   params.onChanged(params.value);
 }
 
+UnsignedScalar HybridTestObjectCpp::roundtripUnsignedScalar(const UnsignedScalar& value) {
+  return value;
+}
+
+UnsignedValues HybridTestObjectCpp::roundtripUnsignedValues(const UnsignedValues& value) {
+  return value;
+}
+
 WrappedJsStruct HybridTestObjectCpp::bounceWrappedJsStyleStruct(const WrappedJsStruct& value) {
   return value;
 }
@@ -723,7 +956,7 @@ std::optional<OptionalEnumWrapper> HybridTestObjectCpp::bounceOptionalEnumStruct
   return value;
 }
 
-std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::createArrayBufferFromNativeBuffer(bool /* copy */) {
+ArrayBuffer HybridTestObjectCpp::createArrayBufferFromNativeBuffer(bool /* value */) {
   // Let's just use the move method here for native buffer to test this too.
   std::vector<uint8_t> data;
   data.resize(1024 * 1024 * 10); // 10 MB
@@ -733,14 +966,13 @@ std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::createArrayBufferFromNativeBuf
   return ArrayBuffer::move(std::move(data));
 }
 
-std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::createArrayBuffer() {
+ArrayBuffer HybridTestObjectCpp::createArrayBuffer() {
   size_t size = 1024 * 1024 * 10; // 10MB
   uint8_t* buffer = new uint8_t[size];
-  return std::make_shared<NativeArrayBuffer>(buffer, size, [=]() { delete[] buffer; });
+  return ArrayBuffer::wrap(buffer, size, [=]() { delete[] buffer; });
 }
 
-std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::createHardwareBuffer(double width, double height, double layers,
-                                                                       HardwareBufferFormat format) {
+ArrayBuffer HybridTestObjectCpp::createHardwareBuffer(double width, double height, double layers, HardwareBufferFormat format) {
   // C++ doesn't have HardwareBuffers - create a normal ArrayBuffer of the same byte size instead.
   size_t size;
   switch (format) {
@@ -763,20 +995,20 @@ std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::createHardwareBuffer(double wi
   return ArrayBuffer::allocate(size);
 }
 
-std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::copyBuffer(const std::shared_ptr<ArrayBuffer>& buffer) {
+ArrayBuffer HybridTestObjectCpp::copyBuffer(const ArrayBuffer& buffer) {
   return ArrayBuffer::copy(buffer);
 }
 
-std::shared_ptr<ArrayBuffer> HybridTestObjectCpp::bounceArrayBuffer(const std::shared_ptr<ArrayBuffer>& buffer) {
+ArrayBuffer HybridTestObjectCpp::bounceArrayBuffer(const ArrayBuffer& buffer) {
   return buffer;
 }
 
-double HybridTestObjectCpp::getBufferLastItem(const std::shared_ptr<ArrayBuffer>& buffer) {
-  size_t size = buffer->size();
+double HybridTestObjectCpp::getBufferLastItem(const ArrayBuffer& buffer) {
+  size_t size = buffer.size();
   if (size == 0) {
     throw std::runtime_error("ArrayBuffer's size is 0!");
   }
-  uint8_t* data = buffer->data();
+  uint8_t* data = buffer.data();
   if (data == nullptr) {
     throw std::runtime_error("ArrayBuffer's data is null!");
   }
@@ -784,12 +1016,12 @@ double HybridTestObjectCpp::getBufferLastItem(const std::shared_ptr<ArrayBuffer>
   return static_cast<double>(lastItem);
 }
 
-void HybridTestObjectCpp::setAllValuesTo(const std::shared_ptr<ArrayBuffer>& buffer, double value) {
-  size_t size = buffer->size();
+void HybridTestObjectCpp::setAllValuesTo(const ArrayBuffer& buffer, double value) {
+  size_t size = buffer.size();
   if (size == 0) {
     throw std::runtime_error("ArrayBuffer's size is 0!");
   }
-  uint8_t* data = buffer->data();
+  uint8_t* data = buffer.data();
   if (data == nullptr) {
     throw std::runtime_error("ArrayBuffer's data is null!");
   }
@@ -799,15 +1031,15 @@ void HybridTestObjectCpp::setAllValuesTo(const std::shared_ptr<ArrayBuffer>& buf
   }
 }
 
-std::shared_ptr<Promise<std::shared_ptr<ArrayBuffer>>> HybridTestObjectCpp::createArrayBufferAsync() {
-  return Promise<std::shared_ptr<ArrayBuffer>>::async([this]() -> std::shared_ptr<ArrayBuffer> { return this->createArrayBuffer(); });
+Promise<ArrayBuffer> HybridTestObjectCpp::createArrayBufferAsync() {
+  return Promise<ArrayBuffer>::async([this]() -> ArrayBuffer { return this->createArrayBuffer(); });
 }
 
 std::shared_ptr<HybridTestObjectCppSpec> HybridTestObjectCpp::newTestObject() {
   return std::make_shared<HybridTestObjectCpp>();
 }
 
-std::shared_ptr<Promise<std::shared_ptr<HybridTestObjectCppSpec>>> HybridTestObjectCpp::newTestObjectAsync() {
+Promise<std::shared_ptr<HybridTestObjectCppSpec>> HybridTestObjectCpp::newTestObjectAsync() {
   // Resolves a HybridObject off the JS thread (on the Nitro ThreadPool). The near-instant closure
   // keeps the resolve()-vs-toJSI window wide so the C++ Promise `_state` race surfaces under TSan.
   return Promise<std::shared_ptr<HybridTestObjectCppSpec>>::async(
@@ -822,53 +1054,148 @@ jsi::Value HybridTestObjectCpp::rawJsiFunc(jsi::Runtime& runtime, const jsi::Val
   return array;
 }
 
-std::shared_ptr<HybridBaseSpec> HybridTestObjectCpp::createBase() {
-  return std::make_shared<HybridBase>();
+HybridBaseSpecCxx HybridTestObjectCpp::createBase() {
+  return _nativeFactory.createBase();
 }
 
-std::shared_ptr<HybridChildSpec> HybridTestObjectCpp::createChild() {
-  return std::make_shared<HybridChild>();
+HybridChildSpecCxx HybridTestObjectCpp::createChild() {
+  return _nativeFactory.createChild();
 }
 
-std::shared_ptr<HybridBaseSpec> HybridTestObjectCpp::createBaseActualChild() {
-  return std::make_shared<HybridChild>();
+HybridBaseSpecCxx HybridTestObjectCpp::createBaseActualChild() {
+  return _nativeFactory.createChild();
 }
 
-std::shared_ptr<HybridChildSpec> HybridTestObjectCpp::bounceChild(const std::shared_ptr<HybridChildSpec>& child) {
+HybridGrandchildSpecCxx HybridTestObjectCpp::createGrandchild() {
+  return HybridGrandchildSpecCxx::create();
+}
+
+HybridChildSpecCxx HybridTestObjectCpp::createChildActualGrandchild() {
+  return HybridGrandchildSpecCxx::create();
+}
+
+HybridBaseSpecCxx HybridTestObjectCpp::createBaseActualGrandchild() {
+  return HybridGrandchildSpecCxx::create();
+}
+
+HybridGrandchildSpecCxx HybridTestObjectCpp::bounceGrandchild(const HybridGrandchildSpecCxx& grandchild) {
+  return grandchild;
+}
+
+HybridChildSpecCxx HybridTestObjectCpp::bounceChild(const HybridChildSpecCxx& child) {
   return child;
 }
 
-std::shared_ptr<HybridBaseSpec> HybridTestObjectCpp::bounceBase(const std::shared_ptr<HybridBaseSpec>& base) {
+HybridBaseSpecCxx HybridTestObjectCpp::bounceBase(const HybridBaseSpecCxx& base) {
   return base;
 }
 
-std::shared_ptr<HybridBaseSpec> HybridTestObjectCpp::bounceChildBase(const std::shared_ptr<HybridChildSpec>& child) {
+HybridBaseSpecCxx HybridTestObjectCpp::bounceChildBase(const HybridChildSpecCxx& child) {
   return child;
 }
 
-std::shared_ptr<HybridChildSpec> HybridTestObjectCpp::castBase(const std::shared_ptr<HybridBaseSpec>& base) {
-  auto child = std::dynamic_pointer_cast<HybridChildSpec>(base);
-  if (child == nullptr) {
+HybridChildSpecCxx HybridTestObjectCpp::castBase(const HybridBaseSpecCxx& base) {
+  try {
+    return HybridChildSpecCxx::fromNative(base.getNativeObject());
+  } catch (const std::exception&) {
     throw std::runtime_error("Cannot cast Base to Child!");
+  }
+}
+
+std::optional<HybridBaseSpecCxx> HybridTestObjectCpp::getRetainedBase() {
+  return _retainedBase;
+}
+
+void HybridTestObjectCpp::setRetainedBase(const std::optional<HybridBaseSpecCxx>& base) {
+  _retainedBase = base;
+}
+
+double HybridTestObjectCpp::readBaseValue(const HybridBaseSpecCxx& base) {
+  return base.getBaseValue();
+}
+
+double HybridTestObjectCpp::readChildBaseValue(const HybridChildSpecCxx& child) {
+  return child.getBaseValue();
+}
+
+Size HybridTestObjectCpp::bounceSizeThroughBase(const HybridBaseSpecCxx& base, const Size& size) {
+  return base.bounceSize(size);
+}
+
+Promise<Size> HybridTestObjectCpp::mapSizeThroughBase(const HybridBaseSpecCxx& base, const Size& size,
+                                                      const Callback<Size(const Size&)>& callback) {
+  return base.mapSize(size, callback);
+}
+
+std::variant<std::string, Car> HybridTestObjectCpp::bounceVariantThroughChild(const HybridChildSpecCxx& child,
+                                                                              const std::variant<std::string, Car>& variant) {
+  return child.bounceVariant(variant);
+}
+
+std::string HybridTestObjectCpp::readExternalValue(const adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx& externalObject) {
+  return externalObject.getValue();
+}
+
+void HybridTestObjectCpp::callExternalNumberCallback(const adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx& externalObject,
+                                                     double value) {
+  externalObject.getNumberCallback()(value);
+}
+
+OptionalPrimitivesHolder HybridTestObjectCpp::createExternalOptionalPrimitives(
+    const adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx& externalObject, const std::optional<double>& optionalNumber,
+    const std::optional<bool>& optionalBoolean, const std::optional<uint64_t>& optionalUInt64,
+    const std::optional<int64_t>& optionalInt64) {
+  return externalObject.createOptionalPrimitivesHolder(optionalNumber, optionalBoolean, optionalUInt64, optionalInt64);
+}
+
+HybridBaseSpecCxx HybridTestObjectCpp::createAlternativeBase() {
+  return _nativeFactory.createAlternativeBase();
+}
+
+std::shared_ptr<HybridCppBaseSpec> HybridTestObjectCpp::createCppBase() {
+  return std::make_shared<HybridCppBase>();
+}
+
+std::shared_ptr<HybridCppChildSpec> HybridTestObjectCpp::createCppChild() {
+  return std::make_shared<HybridCppChild>();
+}
+
+std::shared_ptr<HybridCppGrandchildSpec> HybridTestObjectCpp::createCppGrandchild() {
+  return std::make_shared<HybridCppGrandchild>();
+}
+
+std::shared_ptr<HybridCppBaseSpec> HybridTestObjectCpp::createCppBaseActualChild() {
+  return std::make_shared<HybridCppChild>();
+}
+
+std::shared_ptr<HybridCppBaseSpec> HybridTestObjectCpp::bounceCppBase(const std::shared_ptr<HybridCppBaseSpec>& base) {
+  return base;
+}
+
+std::shared_ptr<HybridCppChildSpec> HybridTestObjectCpp::castCppBase(const std::shared_ptr<HybridCppBaseSpec>& base) {
+  auto child = std::dynamic_pointer_cast<HybridCppChildSpec>(base);
+  if (child == nullptr) {
+    throw std::runtime_error("Cannot cast CppBase to CppChild!");
   }
   return child;
 }
 
-double HybridTestObjectCpp::callbackSync(const std::function<double()>& callback) {
-  double value = callback();
+double HybridTestObjectCpp::callbackSync(const Callback<double()>& callback) {
+  double value = callback.callSync();
   return value;
 }
 
-std::function<double()> HybridTestObjectCpp::getSyncNumberCallback() {
-  return []() -> double { return 55; };
+Callback<double()> HybridTestObjectCpp::getSyncNumberCallback() {
+  return Callback<double()>::make([]() -> double { return 55; });
 }
 
-std::function<int64_t(int64_t)> HybridTestObjectCpp::bounceSyncInt64Callback(const std::function<int64_t(int64_t)>& callback) {
+Callback<int64_t(int64_t /* value */)>
+HybridTestObjectCpp::bounceSyncInt64Callback(const Callback<int64_t(int64_t /* value */)>& callback) {
   return callback;
 }
 
-std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec> HybridTestObjectCpp::bounceExternalHybrid(
-    const std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec>& externalObject) {
+adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx
+HybridTestObjectCpp::bounceExternalHybrid(const adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx& externalObject) {
   return externalObject;
 }
 
@@ -876,18 +1203,19 @@ ExternalObjectStruct HybridTestObjectCpp::bounceExternalStruct(const ExternalObj
   return externalStruct;
 }
 
-StringOrExternal HybridTestObjectCpp::bounceExternalVariant(const StringOrExternal& variant) {
+std::variant<adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx, std::string> HybridTestObjectCpp::bounceExternalVariant(
+    const std::variant<adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx, std::string>& variant) {
   return variant;
 }
 
-std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec> HybridTestObjectCpp::createExternalVariantFromFunc(
-    const std::function<std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec>()>& factory) {
-  auto obj = factory();
+adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx HybridTestObjectCpp::createExternalVariantFromFunc(
+    const Callback<adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx()>& factory) {
+  auto obj = factory.callSync();
   return obj;
 }
 
-std::shared_ptr<margelo::nitro::test::external::HybridSomeExternalObjectSpec> HybridTestObjectCpp::createInternalObject() {
-  return std::make_shared<HybridSomeInternalObject>();
+adapters::NitroTestExternal::HybridSomeExternalObjectSpecCxx HybridTestObjectCpp::createInternalObject() {
+  return _nativeFactory.createInternalObject();
 }
 
 void HybridTestObjectCpp::dispose() {

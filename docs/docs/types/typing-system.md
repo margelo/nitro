@@ -1,11 +1,13 @@
 ---
 title: Nitro Typing System
-description: Understand Nitro's static, type-safe, and null-safe conversion system for JavaScript, C++, Swift, and Kotlin native module types.
+description:
+  Understand Nitro's static, type-safe, and null-safe conversion system for JavaScript, C++, Swift, and Kotlin native module types.
 ---
 
 # Nitro's Typing System
 
-Nitro uses an extensible typing system to efficiently convert between JS and C++ types - **statically defined** and fully **type-safe** and **null-safe at compile-time**.
+Nitro uses an extensible typing system to efficiently convert between JS and C++ types - **statically defined** and fully **type-safe** and
+**null-safe at compile-time**.
 
 For example, a JS `number` will always be a `double` on the native side:
 
@@ -13,8 +15,10 @@ For example, a JS `number` will always be a `double` on the native side:
 <div className="side-by-side-block">
 
 ```ts title="Math.nitro.ts"
-interface Math
-  extends HybridObject<{ ios: 'c++' }> {
+import { type HybridObject, Apple } from 'nitro-core'
+
+@Apple(...)
+export declare class Math extends HybridObject {
   add(a: number, b: number): number
 }
 ```
@@ -26,21 +30,21 @@ interface Math
 class HybridMath : public HybridMathSpec {
 public:
   double add(double a, double b) override;
-}
+};
 ```
 
 </div>
 </div>
 
-Nitro strictly enforces **type-safety** and **null-safety** - both at compile-time and at runtime.
-This prevents accidentally passing a wrong type to `add(..)` (for example, a `string`) and performs null-checks to prevent passing and returning `null`/`undefined` values.
+Nitro strictly enforces **type-safety** and **null-safety** - both at compile-time and at runtime. This prevents accidentally passing a
+wrong type to `add(..)` (for example, a `string`) and performs null-checks to prevent passing and returning `null`/`undefined` values.
 
 On the JS side (TypeScript), type- and null-safety is enforced via TypeScript - so use it!
 
 ## Nitrogen
 
-[Nitrogen](../concepts/nitrogen) ensures that TypeScript definitions are always in sync with native type definitions.
-You can also use Nitro without nitrogen, in this case TypeScript definitions have to be written manually.
+[Nitrogen](../concepts/nitrogen) ensures that TypeScript definitions are always in sync with native type definitions. You can also use Nitro
+without nitrogen, in this case TypeScript definitions have to be written manually.
 
 ## Supported Types
 
@@ -116,21 +120,21 @@ These are all the types Nitro supports out of the box:
   </tr>
   <tr>
     <td><code>(T...) =&gt; void</code></td>
-    <td><code>std::function&lt;void (T...)&gt;</code></td>
-    <td><code>@escaping (T...) -&gt; Void</code></td>
-    <td><code>(T...) -&gt; Unit</code></td>
+    <td><code>Callback&lt;void(T...)&gt;</code></td>
+    <td><code>any Callback&lt;(T...), Void&gt;</code></td>
+    <td><code>Callback&lt;(T...) -&gt; Unit&gt;</code></td>
   </tr>
   <tr>
     <td><code>(T...) =&gt; R</code></td>
-    <td><code>std::function&lt;std::shared_ptr&lt;Promise&lt;R&gt;&gt; (T...)&gt;</code></td>
-    <td><code>@escaping (T...) -&gt; <a href="https://github.com/margelo/nitro/tree/main/packages/nitro-core/native/apple/core/Promise.swift">Promise&lt;R&gt;</a></code></td>
-    <td><code>(T...) -&gt; <a href="https://github.com/margelo/nitro/tree/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/Promise.kt">Promise&lt;R&gt;</a></code></td>
+    <td><code>Callback&lt;R(T...)&gt;</code></td>
+    <td><code>any Callback&lt;(T...), R&gt;</code></td>
+    <td><code>Callback&lt;(T...) -&gt; R&gt;</code></td>
   </tr>
   <tr>
-    <td><code>Sync&lt;(T...) =&gt; R&gt;</code></td>
-    <td><code>std::function&lt;R (T...)&gt;</code></td>
-    <td><code>@escaping (T...) -&gt; R</code></td>
-    <td><code>(T...) -&gt; R</code></td>
+    <td><code>Inline&lt;(T...) =&gt; R&gt;</code></td>
+    <td><code>InlineCallback&lt;R(T...)&gt;</code></td>
+    <td><code>some InlineCallback&lt;(T...), R&gt; &amp; ~Copyable &amp; ~Escapable</code></td>
+    <td><code>Callback&lt;(T...) -&gt; R&gt;</code></td>
   </tr>
   <tr>
     <td><code>Record&lt;string, T&gt;</code></td>
@@ -146,7 +150,7 @@ These are all the types Nitro supports out of the box:
   </tr>
   <tr>
     <td><code>Promise&lt;T&gt;</code></td>
-    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/Promise.hpp">Promise&lt;T&gt;</a>&gt;</code></td>
+    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/Promise.hpp">Promise&lt;T&gt;</a>&gt;</code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/Promise.swift">Promise&lt;T&gt;</a></code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/Promise.kt">Promise&lt;T&gt;</a></code></td>
   </tr>
@@ -158,19 +162,13 @@ These are all the types Nitro supports out of the box:
   </tr>
   <tr>
     <td><code>ArrayBuffer</code></td>
-    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/ArrayBuffer.hpp">ArrayBuffer</a>&gt;</code></td>
+    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/ArrayBuffer.hpp">ArrayBuffer</a>&gt;</code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/ArrayBuffer.swift">ArrayBuffer</a></code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/ArrayBuffer.kt">ArrayBuffer</a></code></td>
   </tr>
   <tr>
-    <td><code>Date</code></td>
-    <td><code>std::chrono::system_clock::time_point</code></td>
-    <td><code>Date</code></td>
-    <td><code>java.time.Instant</code></td>
-  </tr>
-  <tr>
     <td>..any <code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/js/src/HybridObject.ts">HybridObject</a></code></td>
-    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/core/HybridObject.hpp">HybridObject</a>&gt;</code></td>
+    <td><code>std::shared_ptr&lt;<a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/cpp/include/NitroModules/HybridObject.hpp">HybridObject</a>&gt;</code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/apple/core/HybridObject.swift">HybridObject</a></code></td>
     <td><code><a href="https://github.com/margelo/nitro/blob/main/packages/nitro-core/native/android/src/main/java/com/margelo/nitro/core/HybridObject.kt">HybridObject</a></code></td>
   </tr>

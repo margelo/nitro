@@ -10,24 +10,25 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - ".github/workflows/test-runtime-android.yml"
-      - "packages/nitro-core/**"
-      - "packages/nitrogen/**"
-      - "tests/standalone/**"
-      - "package.json"
-      - "bun.lock"
-      - "bunfig.toml"
-      - "scripts/releases/**"
-      - "config/**"
-      - "scripts/set-version.mjs"
-      - ".gitmodules"
+      - '.github/workflows/test-runtime-android.yml'
+      - 'packages/nitro-core/**'
+      - 'packages/nitrogen/**'
+      - 'tests/standalone/**'
+      - 'package.json'
+      - 'bun.lock'
+      - 'scripts/releases/**'
+      - 'config/**'
+      - 'scripts/set-version.mjs'
+      - '.gitmodules'
 
 permissions:
   contents: read
 
 concurrency:
-  group: runtime-android-${{ inputs.ref && github.run_id || github.ref }}
-  cancel-in-progress: true
+  group:
+    runtime-android-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref_name != 'main' && github.ref ||
+    github.run_id }}
+  cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 jobs:
   junit:
@@ -39,13 +40,14 @@ jobs:
       matrix:
         sanitizer:
           - name: Default
-            flag: ""
+            flag: ''
             api-level: 36
           - name: ASan
             flag: address
             api-level: 33
     env:
-      CMAKE_BUILD_PARALLEL_LEVEL: 2
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v7
         with:
@@ -57,12 +59,15 @@ jobs:
       - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: "17"
+          java-version: '17'
       - uses: android-actions/setup-android@v4
         with:
           packages: platform-tools
           log-accepted-android-sdk-licenses: false
-      - uses: gradle/actions/setup-gradle@v4
+      - uses: gradle/actions/setup-gradle@v6.4.0
+        with:
+          cache-provider: enhanced
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/v1' }}
       - name: Install native build tools
         run: |
           sudo apt-get update
@@ -73,32 +78,65 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
-      - name: Read pinned Hermes revision
+      - uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: android-standalone-${{ matrix.sanitizer.name }}
+          max-size: 512M
+          save: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v1' }}
+      - name: Read Hermes build cache inputs
         id: hermes
-        run: echo "revision=$(git -C tests/standalone/hermes/hermes rev-parse HEAD)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@v6
+        run: |
+          echo "revision=$(git -C tests/standalone/hermes/hermes rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          echo "compiler=$(cc --version | sha256sum | cut -d ' ' -f 1)" >> "$GITHUB_OUTPUT"
+      - name: Restore Hermes host compiler
+        id: hermes-cache
+        uses: actions/cache/restore@v6
         with:
           path: tests/standalone/.build/hermes/host
-          key: hermes-host-${{ runner.os }}-${{ runner.arch }}-${{ steps.hermes.outputs.revision }}-${{ hashFiles('tests/standalone/hermes/build.mjs', 'tests/standalone/hermes/options.cmake') }}
+          key:
+            hermes-host-v2-${{ runner.os }}-${{ runner.arch }}-${{ steps.hermes.outputs.compiler }}-${{ steps.hermes.outputs.revision }}-${{
+            hashFiles('tests/standalone/hermes/build.mjs', 'tests/standalone/hermes/options.cmake') }}
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun test:prepare
-      - name: Build test APK
+      - name: Build JUnit Test Runner
         working-directory: tests/standalone/test-runner/android
-        run: ./gradlew :assembleDebugAndroidTest -PnitroTestAbi=x86_64 -PnitroSanitizer=${{ matrix.sanitizer.flag }} --no-daemon
-      - name: Run JUnit tests
-        uses: reactivecircus/android-emulator-runner@v2
+        run: ./gradlew :assembleDebugAndroidTest -PnitroTestAbi=x86_64 -PnitroSanitizer=${{ matrix.sanitizer.flag }} --build-cache
+      - name: Save Hermes host compiler
+        if: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v1') && steps.hermes-cache.outputs.cache-hit != 'true' }}
+        uses: actions/cache/save@v6
         with:
-          api-level: ${{ matrix.sanitizer.api-level }}
-          arch: x86_64
-          target: google_apis
-          disable-animations: true
-          script: cd tests/standalone/test-runner/android && ./gradlew :connectedDebugAndroidTest -PnitroTestAbi=x86_64 -PnitroSanitizer=${{ matrix.sanitizer.flag }} --no-daemon
+          path: tests/standalone/.build/hermes/host
+          key: ${{ steps.hermes-cache.outputs.cache-primary-key }}
+      - name: Prepare Android emulator
+        run: |
+          sdkmanager emulator 'system-images;android-${{ matrix.sanitizer.api-level }};google_apis;x86_64'
+          export ANDROID_AVD_HOME="$RUNNER_TEMP/android-avd"
+          echo "ANDROID_AVD_HOME=$ANDROID_AVD_HOME" >> "$GITHUB_ENV"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | avdmanager create avd --force --name nitro-tests \
+            --package 'system-images;android-${{ matrix.sanitizer.api-level }};google_apis;x86_64'
+      - name: Boot Android emulator
+        timeout-minutes: 10
+        run: bash tests/standalone/test-runner/android/boot-emulator.sh
+      - name: Run JUnit Test Suites
+        working-directory: tests/standalone/test-runner/android
+        run: ./gradlew :connectedDebugAndroidTest -PnitroTestAbi=x86_64 -PnitroSanitizer=${{ matrix.sanitizer.flag }} --build-cache
+      - name: Stop Android emulator
+        if: always()
+        run: |
+          if [ -n "${NITRO_EMULATOR_PID:-}" ]; then
+            kill "$NITRO_EMULATOR_PID" 2>/dev/null || true
+          fi
+      - name: Summarize JUnit results
+        if: always()
+        run: bun tests/standalone/test-runner/android/report-results.mjs
       - name: Upload test results
         if: always()
         uses: actions/upload-artifact@v7
         with:
           name: runtime-android-results-${{ matrix.sanitizer.name }}
           path: |
+            emulator.log
             tests/standalone/test-runner/android/build/reports/androidTests
             tests/standalone/test-runner/android/build/outputs/androidTest-results
             tests/standalone/test-runner/build/runtime-tests.js

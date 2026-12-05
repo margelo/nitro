@@ -11,6 +11,8 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -31,7 +33,17 @@ abstract class HybridBaseSpec: HybridObject() {
   abstract val baseValue: Double
 
   // Methods
-  
+  @DoNotStrip
+  @Keep
+  abstract fun bounceSize(size: Size): Size
+
+  @DoNotStrip
+  @Keep
+  abstract fun bounceSizeUnit(unit: SizeUnit): SizeUnit
+
+  @DoNotStrip
+  @Keep
+  abstract fun mapSize(size: Size, callback: Callback<(size: Size) -> Size>): Promise<Size>
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
@@ -50,7 +62,15 @@ abstract class HybridBaseSpec: HybridObject() {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridBaseSpec"
   }
 }

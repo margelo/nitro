@@ -9,12 +9,7 @@ const TEST_ID = 'padded-test-view'
 const COLOR_DOMINANCE_MARGIN = 50
 const SIZE = { width: 120, height: 100 }
 const NATIVE_PADDING = 7
-const UPDATED_PADDING = {
-  paddingLeft: 20,
-  paddingTop: 4,
-  paddingRight: 8,
-  paddingBottom: 12,
-}
+const UPDATED_PADDING = { paddingLeft: 20, paddingTop: 4, paddingRight: 8, paddingBottom: 12 }
 
 async function expectNativePadding(): Promise<void> {
   const element = await screen.findByTestId(TEST_ID)
@@ -48,10 +43,8 @@ async function expectNativePadding(): Promise<void> {
     const blue = pixels.getUint8(offset + 2)
     const alpha = pixels.getUint8(offset + 3)
     const matchesColor = isContent
-      ? blue - red > COLOR_DOMINANCE_MARGIN &&
-        blue - green > COLOR_DOMINANCE_MARGIN
-      : red - green > COLOR_DOMINANCE_MARGIN &&
-        red - blue > COLOR_DOMINANCE_MARGIN
+      ? blue - red > COLOR_DOMINANCE_MARGIN && blue - green > COLOR_DOMINANCE_MARGIN
+      : red - green > COLOR_DOMINANCE_MARGIN && red - blue > COLOR_DOMINANCE_MARGIN
     if (!matchesColor || alpha < 250) {
       throw new Error(
         `Expected ${isContent ? 'blue content' : 'red padding'} at (${x}, ${y}), received rgba(${red}, ${green}, ${blue}, ${alpha}).`
@@ -62,25 +55,14 @@ async function expectNativePadding(): Promise<void> {
 
 describe('PaddedTestView', () => {
   it('keeps native padding at 7 when React sets 1, changes it, or removes it', async () => {
-    const style: ViewStyle = {
-      width: SIZE.width,
-      height: SIZE.height,
-      backgroundColor: '#ff0000',
-    }
-    const result = await render(
-      <PaddedTestView testID={TEST_ID} style={style} />,
-      { timeout: 4000 }
-    )
+    const style: ViewStyle = { width: SIZE.width, height: SIZE.height, backgroundColor: '#ff0000' }
+    const result = await render(<PaddedTestView testID={TEST_ID} style={style} />, { timeout: 4000 })
     await waitFor(expectNativePadding, { timeout: 4000 })
 
-    await result.rerender(
-      <PaddedTestView testID={TEST_ID} style={[style, { padding: 1 }]} />
-    )
+    await result.rerender(<PaddedTestView testID={TEST_ID} style={[style, { padding: 1 }]} />)
     await waitFor(expectNativePadding, { timeout: 4000 })
 
-    await result.rerender(
-      <PaddedTestView testID={TEST_ID} style={[style, UPDATED_PADDING]} />
-    )
+    await result.rerender(<PaddedTestView testID={TEST_ID} style={[style, UPDATED_PADDING]} />)
     await waitFor(expectNativePadding, { timeout: 4000 })
 
     await result.rerender(<PaddedTestView testID={TEST_ID} style={style} />)

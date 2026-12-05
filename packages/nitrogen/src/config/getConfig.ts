@@ -1,47 +1,7 @@
 import { ZodError } from 'zod'
 import fs from 'fs'
-import {
-  NitroUserConfigSchema,
-  type NitroUserConfig,
-} from './NitroUserConfig.js'
+import { NitroUserConfigSchema, type NitroUserConfig } from './NitroUserConfig.js'
 import chalk from 'chalk'
-
-function isObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value != null && !Array.isArray(value)
-}
-
-function getLegacyAutolinkingEntries(config: unknown): string[] {
-  if (!isObject(config)) return []
-
-  const autolinking = config.autolinking
-  if (!isObject(autolinking)) return []
-
-  const entries: string[] = []
-  for (const [hybridObjectName, entry] of Object.entries(autolinking)) {
-    if (!isObject(entry)) continue
-
-    const hasLegacySyntax =
-      'cpp' in entry || 'swift' in entry || 'kotlin' in entry
-    if (hasLegacySyntax) {
-      entries.push(hybridObjectName)
-    }
-  }
-
-  return entries
-}
-
-// TODO: Remove this once users have migrated to new `nitro.json`
-function logLegacyAutolinkingDeprecation(config: unknown): void {
-  const legacyEntries = getLegacyAutolinkingEntries(config)
-  if (legacyEntries.length === 0) return
-
-  console.warn(
-    chalk.yellow(
-      `Warning: nitro.json uses deprecated autolinking syntax ("cpp"/"swift"/"kotlin") for [${legacyEntries.join(', ')}]. ` +
-        `Use "all"/"ios"/"android" entries with { language, implementationClassName } instead.`
-    )
-  )
-}
 
 function readFile(configPath: string): string {
   try {
@@ -86,16 +46,12 @@ function parseConfig(json: string): NitroUserConfig {
   try {
     object = JSON.parse(json)
   } catch (error) {
-    throw new Error(
-      `Failed to parse nitro.json config as JSON! Make sure it has a valid JSON syntax. JSON: ${json}`,
-      {
-        cause: error,
-      }
-    )
+    throw new Error(`Failed to parse nitro.json config as JSON! Make sure it has a valid JSON syntax. JSON: ${json}`, {
+      cause: error,
+    })
   }
 
   try {
-    logLegacyAutolinkingDeprecation(object)
     return NitroUserConfigSchema.parse(object)
   } catch (error) {
     if (error instanceof ZodError) {
@@ -103,8 +59,8 @@ function parseConfig(json: string): NitroUserConfig {
         const prop = propPathToString(i.path)
         switch (i.code) {
           case 'invalid_type':
-            return `\`${prop}\` must be ${i.expected}, but is ${i.input}.`
           case 'invalid_value':
+            return `\`${prop}\`: ${i.message}`
           case 'invalid_union':
           case 'invalid_element':
             return `\`${prop}\` is not a valid & safe string. It must only contain alphanumeric characters and must not start with a number.`
@@ -112,9 +68,7 @@ function parseConfig(json: string): NitroUserConfig {
             return `\`${prop}\`: ${i.message} (${i.code})`
         }
       })
-      console.error(
-        `❌  Invalid nitro.json config file! ${issues.join(' - also, ')}`
-      )
+      console.error(`❌  Invalid nitro.json config file! ${issues.join(' - also, ')}`)
       process.exit(1)
     } else {
       throw error

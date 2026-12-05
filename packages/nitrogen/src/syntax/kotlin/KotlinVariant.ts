@@ -1,85 +1,79 @@
-import { NitroConfig } from '../../config/NitroConfig.js'
+import { convertJniValue, getJniCode } from './types/KotlinType.js'
 import { capitalizeName, indent } from '../../utils.js'
-import { includeHeader } from '../c++/includeNitroHeader.js'
-import {
-  createFileMetadataString,
-  isNotDuplicate,
-  toReferenceType,
-} from '../helpers.js'
+import { createFileMetadataString } from '../helpers.js'
 import type { SourceFile } from '../SourceFile.js'
 import { OptionalType } from '../types/OptionalType.js'
-import { type VariantType } from '../types/VariantType.js'
-import { KotlinCxxBridgedType } from './KotlinCxxBridgedType.js'
+import type { KotlinVariantType } from './types/KotlinVariantType.js'
+import { getImportsCode } from '../getImportCode.js'
 
-export function createKotlinVariant(variant: VariantType): SourceFile[] {
-  const jsName = variant.variants.map((v) => v.getCode('kotlin')).join(' | ')
-  const cxxName = variant
-    .getCode('c++')
-    .replaceAll('/* ', '')
-    .replaceAll(' */', '')
-  const kotlinName = variant.getAliasName('kotlin')
-  const namespace = `J${kotlinName}_impl`
+export function createKotlinVariant(variant: KotlinVariantType): SourceFile[] {
+  const publicVariant = variant.type
+  const config = variant.config
+  const jniName = variant.jniName
+  const jsName = publicVariant.variants.map((v) => v.getCode('kotlin', { context: 'value' })).join(' | ')
+  const kotlinName = variant.name
+  const namespace = `${jniName}_impl`
 
-  const innerClasses = variant.cases.map(([label, v]) => {
+  const innerClasses = variant.kotlinCases.map(({ label, publicType }, index) => {
     const innerName = capitalizeName(label)
-    const bridge = new KotlinCxxBridgedType(v)
+    const valueType = publicType.getCode('kotlin', { context: 'property' })
     return `
 @DoNotStrip
-data class ${innerName}(@DoNotStrip val value: ${bridge.getTypeCode('kotlin')}): ${kotlinName}()
-      `.trim()
+data class ${innerName}(@DoNotStrip val value: ${valueType}): ${kotlinName}(${index})
+`.trim()
   })
 
-  const packageName = NitroConfig.current.getAndroidPackage('java/kotlin')
-  const isFunctions = variant.cases.map(([label]) => {
+  const packageName = config.getAndroidPackage('java/kotlin')
+  const isFunctions = variant.kotlinCases.map(({ label }) => {
     const innerName = capitalizeName(label)
     return `
 val is${innerName}: Boolean
   get() = this is ${innerName}
     `.trim()
   })
-  const asFunctions = variant.cases.map(([label, v]) => {
+  const asFunctions = variant.kotlinCases.map(({ label, publicType }) => {
     const innerName = capitalizeName(label)
-    const bridge = new KotlinCxxBridgedType(v)
-    const optional = new OptionalType(v)
+    const optional = new OptionalType(publicType)
+    const optionalType = optional.getCode('kotlin', { context: 'return' })
     return `
-fun as${innerName}OrNull(): ${optional.getCode('kotlin')} {
+fun as${innerName}OrNull(): ${optionalType} {
   val value = (this as? ${innerName})?.value ?: return null
-  return ${bridge.parseFromCppToKotlin('value', 'kotlin')}
+  return value
 }
     `.trim()
   })
-  const matchParameters = variant.cases.map(([label, v]) => {
-    return `${label}: (${v.getCode('kotlin')}) -> R`
+  const matchParameters = variant.kotlinCases.map(({ label, publicType }) => {
+    const type = publicType.getCode('kotlin', { context: 'parameter' })
+    return `${label}: (${type}) -> R`
   })
-  const matchCases = variant.cases.map(([label, v]) => {
+  const matchCases = variant.kotlinCases.map(({ label }) => {
     const innerName = capitalizeName(label)
-    const bridge = new KotlinCxxBridgedType(v)
     return `
-is ${innerName} -> ${label}(${bridge.parseFromCppToKotlin('value', 'kotlin')})
+is ${innerName} -> ${label}(value)
     `.trim()
   })
-  const asCases = variant.cases.map(([label, v]) => {
+  const asCases = variant.kotlinCases.map(({ label }) => {
     const innerName = capitalizeName(label)
-    const bridge = new KotlinCxxBridgedType(v)
     return `
-is ${innerName} -> (${bridge.parseFromCppToKotlin('value', 'kotlin')}) as? T
+is ${innerName} -> (value) as? T
     `.trim()
   })
 
-  const createFunctions = variant.cases.map(([label, v]) => {
-    const bridge = new KotlinCxxBridgedType(v)
+  const createFunctions = variant.kotlinCases.map(({ label, publicType }) => {
     const innerName = capitalizeName(label)
+    const valueType = publicType.getCode('kotlin', { context: 'parameter' })
+    // Cases such as two callbacks can erase to the same JVM type, so give each a JVM name.
     return `
 @JvmStatic
+@JvmName("create${innerName}")
 @DoNotStrip
-fun create(value: ${bridge.getTypeCode('kotlin')}): ${kotlinName} = ${innerName}(${bridge.parseFromCppToKotlin('value', 'kotlin')})
+fun create(value: ${valueType}): ${kotlinName} = ${innerName}(value)
 `.trim()
   })
 
-  const extraImports = variant.variants
-    .flatMap((t) => t.getRequiredImports('kotlin'))
-    .map((i) => `import ${i.name}`)
-    .filter(isNotDuplicate)
+  const kotlinTypes = [...publicVariant.variants, ...variant.variants]
+  const kotlinImports = kotlinTypes.flatMap((type) => type.getRequiredImports('kotlin'))
+  const extraImports = getImportsCode(kotlinImports)
 
   const code = `
 ${createFileMetadataString(`${kotlinName}.kt`)}
@@ -87,14 +81,14 @@ ${createFileMetadataString(`${kotlinName}.kt`)}
 package ${packageName}
 
 import com.facebook.proguard.annotations.DoNotStrip
-${extraImports.join('\n')}
+${extraImports}
 
 /**
  * Represents the TypeScript variant "${jsName}".
  */
 @Suppress("ClassName")
 @DoNotStrip
-sealed class ${kotlinName} {
+sealed class ${kotlinName} private constructor(@DoNotStrip private val index: Int) {
   ${indent(innerClasses.join('\n'), '  ')}
 
   inline fun <reified T> asType(): T? {
@@ -121,136 +115,129 @@ sealed class ${kotlinName} {
 }
   `.trim()
 
-  const cxxNamespace = NitroConfig.current.getCxxNamespace('c++')
-  const jniClassDescriptor = NitroConfig.current.getAndroidPackage(
-    'c++/jni',
-    kotlinName
-  )
-  const cppCreateFuncs = variant.variants.map((v, i) => {
-    const bridge = new KotlinCxxBridgedType(v)
-    return `
-static jni::local_ref<J${kotlinName}> create_${i}(${bridge.asJniReferenceType('alias')} value) {
-  static const auto method = javaClassStatic()->getStaticMethod<J${kotlinName}(${bridge.asJniReferenceType('alias')})>("create");
-  return method(javaClassStatic(), value);
-}
-    `.trim()
-  })
-  const variantCases = variant.variants.map((v, i) => {
-    const bridge = new KotlinCxxBridgedType(v)
-    return `case ${i}: return create_${i}(${bridge.parseFromCppToKotlin(`std::get<${i}>(variant)`, 'c++')});`
-  })
-  const cppGetIfs = variant.cases.map(([label, v]) => {
+  const cxxNamespace = config.getCxxNamespace('c++')
+  const jniClassDescriptor = config.getAndroidPackage('c++/jni', kotlinName)
+  const cppCases = variant.kotlinCases.map(({ label, type }) => {
     const innerName = capitalizeName(label)
-    const bridge = new KotlinCxxBridgedType(v)
-    return `
-if (isInstanceOf(${namespace}::${innerName}::javaClassStatic())) {
-  // It's a \`${v.getCode('c++')}\`
-  auto jniValue = static_cast<const ${namespace}::${innerName}*>(this)->getValue();
-  return ${indent(bridge.parseFromKotlinToCpp('jniValue', 'c++'), '  ')};
-}
-  `.trim()
-  })
-  const cppInnerClasses = variant.cases.map(([label, v]) => {
-    const bridge = new KotlinCxxBridgedType(v)
-    const innerName = capitalizeName(label)
-    const descriptor = NitroConfig.current.getAndroidPackage(
-      'c++/jni',
-      `${kotlinName}$${innerName}`
-    )
-    return `
-class ${innerName} final: public jni::JavaClass<${innerName}, J${kotlinName}> {
+    const descriptor = config.getAndroidPackage('c++/jni', `${kotlinName}$${innerName}`)
+    const jniParameter = getJniCode(type, { context: 'parameter' })
+    const jniField = getJniCode(type, { context: 'property' })
+    const valueType = type.getCode('c++', { context: 'return' })
+    const parameterType = type.getCode('c++', { context: 'parameter' })
+    const createValue = convertJniValue(type, 'value', 'to-jni')
+    const extractedValue = convertJniValue(type, 'getFieldValue(field)', 'from-jni')
+    const declaration = `
+class ${innerName} final : public jni::JavaClass<${innerName}, ${jniName}> {
 public:
   static constexpr auto kJavaDescriptor = "L${descriptor};";
+  using Value = ${valueType};
 
-  [[nodiscard]] ${bridge.asJniReferenceType('local')} getValue() const {
-    static const auto field = javaClassStatic()->getField<${bridge.getTypeCode('c++')}>("value");
-    return getFieldValue(field);
-  }
+  static jni::local_ref<${jniName}> create(${parameterType} value);
+  [[nodiscard]] Value getValue() const;
 };
-    `.trim()
+`.trim()
+    const implementation = `
+jni::local_ref<${jniName}> ${namespace}::${innerName}::create(${parameterType} value) {
+  static const auto method = ${jniName}::javaClassStatic()->getStaticMethod<jni::local_ref<${jniName}>(${jniParameter})>("create${innerName}");
+  return method(${jniName}::javaClassStatic(), ${createValue});
+}
+
+${namespace}::${innerName}::Value ${namespace}::${innerName}::getValue() const {
+  static const auto field = javaClassStatic()->getField<${jniField}>("value");
+  return ${extractedValue};
+}
+`.trim()
+    return { name: innerName, declaration: declaration, implementation: implementation }
   })
-
-  const includes = new KotlinCxxBridgedType(variant)
-    .getRequiredImports('c++')
-    .filter((i) => i.name !== `J${kotlinName}.hpp`)
-    .map((i) => includeHeader(i, true))
-    .filter(isNotDuplicate)
-
+  const forwardDeclarations = cppCases.map((item) => `class ${item.name};`)
+  const caseTypes = cppCases.map((item) => `${namespace}::${item.name}`)
+  const caseDeclarations = cppCases.map((item) => item.declaration)
+  const caseImplementations = cppCases.map((item) => item.implementation)
+  const diagnosticTypes = publicVariant.variants.map((type) => type.getCode('c++', { context: 'type-argument', fullyQualified: true }))
+  const diagnosticName = `variant<${diagnosticTypes.join(', ')}>`
+  const imports = variant.variants.flatMap((type) => type.getRequiredImports('c++'))
+  const declarationIncludes = getImportsCode(imports, 'declaration')
+  const implementationIncludes = getImportsCode(
+    [{ language: 'c++', declaration: config.getCxxHeader(`${jniName}.hpp`, 'private') }, ...imports],
+    'implementation'
+  )
   const fbjniHeaderCode = `
-${createFileMetadataString(`J${kotlinName}.hpp`)}
+${createFileMetadataString(`${jniName}.hpp`)}
 
 #pragma once
 
 #include <fbjni/fbjni.h>
-#include <variant>
-
-${includes.join('\n')}
+#include <tuple>
+#include <NitroModules/JSIConverter+JNIVariant.hpp>
+${declarationIncludes}
 
 namespace ${cxxNamespace} {
 
-  using namespace facebook;
+  namespace jni = facebook::jni;
 
-  /**
-   * The C++ JNI bridge between the C++ std::variant and the Java class "${kotlinName}".
-   */
-  class J${kotlinName}: public jni::JavaClass<J${kotlinName}> {
+  namespace ${namespace} {
+    ${indent(forwardDeclarations.join('\n'), '    ')}
+  }
+
+  /** The JNI representation of Kotlin's sealed ${kotlinName} class. */
+  class ${jniName} : public jni::JavaClass<${jniName}> {
   public:
     static constexpr auto kJavaDescriptor = "L${jniClassDescriptor};";
+    using Cases = std::tuple<${caseTypes.join(', ')}>;
+#ifdef NITRO_DEBUG
+    static constexpr auto diagnosticName = "${diagnosticName}";
+#else
+    static constexpr auto diagnosticName = "variant<...>";
+#endif
 
-    ${indent(cppCreateFuncs.join('\n'), '    ')}
-
-    static jni::local_ref<J${kotlinName}> fromCpp(${toReferenceType(variant.getCode('c++'))} variant) {
-      switch (variant.index()) {
-        ${indent(variantCases.join('\n'), '        ')}
-        default: throw std::invalid_argument("Variant holds unknown index! (" + std::to_string(variant.index()) + ")");
-      }
-    }
-
-    [[nodiscard]] ${variant.getCode('c++')} toCpp() const;
+    [[nodiscard]] size_t getIndex() const;
   };
 
   namespace ${namespace} {
-    ${indent(cppInnerClasses.join('\n\n'), '    ')}
-  } // namespace ${namespace}
-} // namespace ${cxxNamespace}
-  `.trim()
-  const fbjniImplementationCode = `
-${createFileMetadataString(`J${kotlinName}.cpp`)}
+    ${indent(caseDeclarations.join('\n\n'), '    ')}
+  }
 
-#include "J${kotlinName}.hpp"
+} // namespace ${cxxNamespace}
+`.trim()
+  const fbjniImplementationCode = `
+${createFileMetadataString(`${jniName}.cpp`)}
+
+${implementationIncludes}
 
 namespace ${cxxNamespace} {
-  /**
-   * Converts J${kotlinName} to ${cxxName}
-   */
-  ${variant.getCode('c++')} J${kotlinName}::toCpp() const {
-    ${indent(cppGetIfs.join(' else '), '    ')}
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
-  }
-} // namespace ${cxxNamespace}
-  `.trim()
 
-  const files: SourceFile[] = []
-  files.push({
-    content: code,
-    language: 'kotlin',
-    name: `${kotlinName}.kt`,
-    subdirectory: NitroConfig.current.getAndroidPackageDirectory(),
-    platform: 'android',
-  })
-  files.push({
-    content: fbjniHeaderCode,
-    language: 'c++',
-    name: `J${kotlinName}.hpp`,
-    subdirectory: [],
-    platform: 'android',
-  })
-  files.push({
-    content: fbjniImplementationCode,
-    language: 'c++',
-    name: `J${kotlinName}.cpp`,
-    subdirectory: [],
-    platform: 'android',
-  })
-  return files
+  size_t ${jniName}::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
+  }
+
+  ${indent(caseImplementations.join('\n\n'), '  ')}
+
+} // namespace ${cxxNamespace}
+`.trim()
+
+  return [
+    {
+      content: code,
+      language: 'kotlin',
+      name: `${kotlinName}.kt`,
+      subdirectory: config.getAndroidPackageDirectory(),
+      platform: 'android',
+    },
+    {
+      content: fbjniHeaderCode,
+      language: 'c++',
+      name: `${jniName}.hpp`,
+      subdirectory: [],
+      platform: 'android',
+      headerVisibility: 'private',
+    },
+    {
+      content: fbjniImplementationCode,
+      language: 'c++',
+      name: `${jniName}.cpp`,
+      subdirectory: [],
+      platform: 'android',
+    },
+  ]
 }

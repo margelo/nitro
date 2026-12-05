@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -26,20 +27,24 @@ import com.margelo.nitro.core.HybridObject
 )
 abstract class HybridSomeExternalObjectSpec: HybridObject() {
   // Properties
-  
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var numberCallback: Callback<(value: Double) -> Unit>
 
   // Methods
   @DoNotStrip
   @Keep
   abstract fun getValue(): String
-  
+
   abstract fun createOptionalPrimitivesHolder(optionalNumber: Double?, optionalBoolean: Boolean?, optionalUInt64: ULong?, optionalInt64: Long?): OptionalPrimitivesHolder
-  
+
+  @JvmName("createOptionalPrimitivesHolder_cxx")
   @DoNotStrip
   @Keep
-  private fun createOptionalPrimitivesHolder_cxx(optionalNumber: Double?, optionalBoolean: Boolean?, optionalUInt64: Long?, optionalInt64: Long?): OptionalPrimitivesHolder {
-    val __result = createOptionalPrimitivesHolder(optionalNumber, optionalBoolean, optionalUInt64?.let { it.toULong() }, optionalInt64)
-    return __result
+  private fun createOptionalPrimitivesHolder_cxx(optionalNumber: Double?, optionalBoolean: Boolean?, optionalUInt64: ULong?, optionalInt64: Long?): OptionalPrimitivesHolder {
+    return createOptionalPrimitivesHolder(optionalNumber, optionalBoolean, optionalUInt64, optionalInt64)
   }
 
   // Default implementation of `HybridObject.toString()`
@@ -59,7 +64,15 @@ abstract class HybridSomeExternalObjectSpec: HybridObject() {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridSomeExternalObjectSpec"
   }
 }

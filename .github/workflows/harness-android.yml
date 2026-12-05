@@ -1,7 +1,9 @@
 name: Harness Android
 
 concurrency:
-  group: harness-android-${{ inputs.ref && github.run_id || github.ref }}
+  group:
+    harness-android-${{ (github.event_name == 'push' || github.event_name == 'pull_request') && github.ref_name != 'main' && github.ref ||
+    github.run_id }}
   cancel-in-progress: ${{ github.ref_name != 'main' }}
 
 on:
@@ -14,16 +16,16 @@ on:
   workflow_dispatch:
     inputs:
       device_api_level:
-        description: "Android API level"
+        description: 'Android API level'
         required: false
         type: string
       device_profile:
-        description: "Device profile"
+        description: 'Device profile'
         required: false
-        default: "pixel_7"
+        default: 'pixel_7'
         type: string
       avd_name:
-        description: "AVD name"
+        description: 'AVD name'
         required: false
         type: string
   pull_request:
@@ -38,7 +40,6 @@ on:
       - 'scripts/set-version.mjs'
       - 'package.json'
       - 'bun.lock'
-      - 'bunfig.toml'
       - 'scripts/releases/**'
       - 'config/**'
 
@@ -55,6 +56,8 @@ jobs:
     env:
       DEVICE_API_LEVEL: ${{ github.event.inputs.device_api_level || '36' }}
       AVD_NAME: ${{ github.event.inputs.avd_name || 'Pixel_7_API_36' }}
+      CMAKE_C_COMPILER_LAUNCHER: ccache
+      CMAKE_CXX_COMPILER_LAUNCHER: ccache
     steps:
       - uses: actions/checkout@v7
         with:
@@ -79,38 +82,34 @@ jobs:
       - name: Generate test bindings
         run: bun specs
 
-      - name: Set minSdk in build.gradle
-        run: sed -i "s/minSdkVersion = 24/minSdkVersion = 26/g" tests/react-native/apps/example/android/build.gradle
-
       - name: Setup JDK 17
         uses: actions/setup-java@v6
         with:
-          distribution: "zulu"
+          distribution: 'zulu'
           java-version: 17
           java-package: jdk
 
-      - name: Restore Gradle/CMake cache
-        uses: actions/cache@v6
+      - uses: gradle/actions/setup-gradle@v6.4.0
         with:
-          path: |
-            ~/.gradle/caches
-            ~/.gradle/wrapper
-            tests/react-native/apps/example/android/.gradle
-            tests/react-native/apps/example/android/app/.cxx
-          key: ${{ runner.os }}-gradle-26-${{ env.DEVICE_ARCH }}-Default-${{ hashFiles('**/*.gradle*', '**/gradle-wrapper.properties', '**/CMakeLists.txt', '**/*.cmake') }}
-          restore-keys: |
-            ${{ runner.os }}-gradle-26-${{ env.DEVICE_ARCH }}-Default-
+          cache-provider: enhanced
+          cache-read-only: ${{ github.ref != 'refs/heads/main' && github.ref != 'refs/heads/v1' }}
+      - uses: hendrikmuhs/ccache-action@v1.2.24
+        with:
+          key: android-harness
+          max-size: 256M
+          save: ${{ github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v1' }}
       - name: Build React Native Android app
         working-directory: tests/react-native/apps/example/android
         run: ./gradlew :app:assembleDebug --no-daemon --build-cache -PreactNativeArchitectures=${{ env.DEVICE_ARCH }}
 
       - name: Run Harness E2E tests
-        uses: callstackincubator/react-native-harness@v1.5.0
+        uses: callstackincubator/react-native-harness@v1.7.0
         with:
           runner: android
           projectRoot: tests/react-native/apps/example
           app: android/app/build/outputs/apk/debug/app-debug.apk
           packageManager: bun
+          cacheSavePolicy: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/v1') && 'always' || 'never' }}
 
       - name: Print native crash reports
         if: failure()

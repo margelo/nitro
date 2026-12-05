@@ -11,7 +11,7 @@ on:
     paths:
       [
         'scripts/releases/**',
-        'scripts/release.sh',
+        'scripts/package.json',
         'scripts/set-version.mjs',
         'scripts/sync-core*.mjs',
         'scripts/core-package.mjs',
@@ -20,7 +20,7 @@ on:
         'packages/**/package.json',
         'tests/react-native/**/package.json',
         'packages/nitro-core/js/src/version.ts',
-        'packages/nitro-core/native/cpp/utils/NitroDefines.hpp',
+        'packages/nitro-core/native/cpp/include/NitroModules/NitroDefines.hpp',
         '.github/workflows/*.yml',
       ]
 
@@ -34,28 +34,16 @@ jobs:
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.ref || github.sha }}
-      - uses: actions/setup-node@v6
+      - uses: oven-sh/setup-bun@v2
         with:
-          node-version: '24'
-      - run: node --test scripts/releases/*.test.mjs scripts/sync-core.test.mjs
+          bun-version-file: package.json
+      - run: bun test:release && bun test:staging
       - uses: docker://rhysd/actionlint:1.7.12
         with:
           # queue:max is supported by GitHub; actionlint 1.7.12 predates it.
           args: >-
-            -color -ignore unexpected.key..queue..for..concurrency..section
-            .github/workflows/release.yml
-            .github/workflows/build.yml
-            .github/workflows/build-docs.yml
-            .github/workflows/lint-cpp.yml
-            .github/workflows/lint-swift.yml
-            .github/workflows/lint-kotlin.yml
-            .github/workflows/lint-typescript.yml
-            .github/workflows/run-nitrogen.yml
-            .github/workflows/run-nitrogen-init.yml
-            .github/workflows/check-release.yml
-            .github/workflows/test-runtime-ios.yml
-            .github/workflows/test-runtime-android.yml
-            .github/workflows/build-ios.yml
-            .github/workflows/build-android.yml
-            .github/workflows/harness-ios.yml
-            .github/workflows/harness-android.yml
+            -color -ignore unexpected.key..queue..for..concurrency..section .github/workflows/release.yml .github/workflows/build.yml
+            .github/workflows/format-prettier.yml .github/workflows/lint-cpp.yml .github/workflows/lint-swift.yml
+            .github/workflows/lint-kotlin.yml .github/workflows/lint-typescript.yml .github/workflows/run-nitrogen.yml
+            .github/workflows/run-nitrogen-init.yml .github/workflows/check-release.yml .github/workflows/test-runtime-ios.yml
+            .github/workflows/test-runtime-android.yml .github/workflows/harness-ios.yml .github/workflows/harness-android.yml

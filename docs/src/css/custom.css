@@ -1,14 +1,14 @@
 /* Base Fonts */
 @font-face {
   font-family: 'Satoshi';
-  src: url('/fonts/Satoshi-Variable.woff2') format("woff2");
+  src: url('/fonts/Satoshi-Variable.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
 }
 @font-face {
-  font-family: "Clash Display";
-  src: url("/fonts/ClashDisplay-Variable.woff2") format("woff2");
+  font-family: 'Clash Display';
+  src: url('/fonts/ClashDisplay-Variable.woff2') format('woff2');
   font-weight: 100 900;
   font-style: normal;
   font-display: block;
@@ -251,7 +251,14 @@ pre code:has(.code-block-diff-remove-line) {
   display: flex;
 }
 
-.side-by-side-block .theme-code-block {
+.side-by-side-block .theme-code-block,
+.side-by-side-block .theme-code-block > div:has(> pre) {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+
+.side-by-side-block .theme-code-block pre {
   flex: 1;
 }
 
@@ -341,24 +348,24 @@ h3 {
   border-color: #4e5b79;
 }
 
-.theme-code-block>div:nth-of-type(1) {
+.theme-code-block > div:nth-of-type(1) {
   border-color: #232a3f;
   border-width: 2px;
 }
 
-[data-theme='dark'] .theme-code-block>div:nth-of-type(1) {
+[data-theme='dark'] .theme-code-block > div:nth-of-type(1) {
   border-color: #4e5b79;
 }
 
 .theme-code-block,
-.theme-code-block>code,
+.theme-code-block > code,
 pre {
   background-color: white !important;
   box-shadow: none !important;
 }
 
 [data-theme='dark'] .theme-code-block,
-[data-theme='dark'] .theme-code-block>code,
+[data-theme='dark'] .theme-code-block > code,
 [data-theme='dark'] pre {
   background-color: #111625 !important;
 }
@@ -388,20 +395,20 @@ pre {
 }
 
 /* Inline code styles */
-:is(p, h1, h2, h3, td, li, a)>code {
+:is(p, h1, h2, h3, td, li, a) > code {
   background-color: #ffffff;
   color: #232a3f;
   padding: 3px 8px;
   border: none;
 }
 
-[data-theme='dark'] :is(p, h1, h2, h3, td, li, a)>code {
+[data-theme='dark'] :is(p, h1, h2, h3, td, li, a) > code {
   background-color: #2c3655;
   color: #bdcedb;
 }
 
 /* Flowchart styles */
-.node>rect {
+.node > rect {
   rx: 6px !important;
   ry: 6px !important;
   stroke-width: 2px !important;
@@ -409,7 +416,7 @@ pre {
   fill: #e6f4ff !important;
 }
 
-[data-theme='dark'] .node>rect {
+[data-theme='dark'] .node > rect {
   stroke: #4a5573 !important;
   fill: #2c3655 !important;
 }
@@ -425,14 +432,14 @@ pre {
   color: #bdcedb !important;
 }
 
-.edgePaths>path {
+.edgePaths > path {
   transform: scale(0.7);
   transform-origin: center;
   transform-box: fill-box;
   stroke-width: 3px !important;
 }
 
-[data-theme='dark'] .edgePaths>path {
+[data-theme='dark'] .edgePaths > path {
   stroke: #bdcedb !important;
 }
 
@@ -480,28 +487,28 @@ table td {
   border-width: 0 0 2px 2px;
 }
 
-table tr:first-child>* {
+table tr:first-child > * {
   border-top-width: 2px;
 }
 
-table *> :last-child {
+table * > :last-child {
   border-right-width: 2px;
 }
 
 /* Apply rounded corners to the outer corners only */
-table tr:first-child> :first-child {
+table tr:first-child > :first-child {
   border-top-left-radius: 10px;
 }
 
-table tr:first-child> :last-child {
+table tr:first-child > :last-child {
   border-top-right-radius: 10px;
 }
 
-table tr:last-child> :first-child {
+table tr:last-child > :first-child {
   border-bottom-left-radius: 10px;
 }
 
-table tr:last-child> :last-child {
+table tr:last-child > :last-child {
   border-bottom-right-radius: 10px;
 }
 
@@ -521,7 +528,7 @@ table tr:nth-child(even) {
 }
 
 /* Table of Contents */
-[data-theme='dark'] .table-of-contents>a {
+[data-theme='dark'] .table-of-contents > a {
   color: #bdcedb !important;
 }
 

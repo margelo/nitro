@@ -5,22 +5,37 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_HybridBaseSpec_OptionalWrapper.hpp"
+#include <NitroTest/private/JVariant_HybridBaseSpec_OptionalWrapper.hpp>
+#include <NitroTest/private/JHybridBaseSpec.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroTest/private/JOptionalWrapper.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_HybridBaseSpec_OptionalWrapper to std::variant<std::shared_ptr<HybridBaseSpec>, OptionalWrapper>
-   */
-  std::variant<std::shared_ptr<HybridBaseSpec>, OptionalWrapper> JVariant_HybridBaseSpec_OptionalWrapper::toCpp() const {
-    if (isInstanceOf(JVariant_HybridBaseSpec_OptionalWrapper_impl::First::javaClassStatic())) {
-      // It's a `std::shared_ptr<HybridBaseSpec>`
-      auto jniValue = static_cast<const JVariant_HybridBaseSpec_OptionalWrapper_impl::First*>(this)->getValue();
-      return jniValue->getJHybridBaseSpec();
-    } else if (isInstanceOf(JVariant_HybridBaseSpec_OptionalWrapper_impl::Second::javaClassStatic())) {
-      // It's a `OptionalWrapper`
-      auto jniValue = static_cast<const JVariant_HybridBaseSpec_OptionalWrapper_impl::Second*>(this)->getValue();
-      return jniValue->toCpp();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_HybridBaseSpec_OptionalWrapper::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_HybridBaseSpec_OptionalWrapper> JVariant_HybridBaseSpec_OptionalWrapper_impl::First::create(jni::alias_ref<JHybridBaseSpecJavaPart> value) {
+    static const auto method = JVariant_HybridBaseSpec_OptionalWrapper::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_HybridBaseSpec_OptionalWrapper>(jni::alias_ref<JHybridBaseSpecJavaPart>)>("createFirst");
+    return method(JVariant_HybridBaseSpec_OptionalWrapper::javaClassStatic(), value);
+  }
+
+  JVariant_HybridBaseSpec_OptionalWrapper_impl::First::Value JVariant_HybridBaseSpec_OptionalWrapper_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JHybridBaseSpecJavaPart>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_HybridBaseSpec_OptionalWrapper> JVariant_HybridBaseSpec_OptionalWrapper_impl::Second::create(jni::alias_ref<JOptionalWrapper> value) {
+    static const auto method = JVariant_HybridBaseSpec_OptionalWrapper::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_HybridBaseSpec_OptionalWrapper>(jni::alias_ref<JOptionalWrapper>)>("createSecond");
+    return method(JVariant_HybridBaseSpec_OptionalWrapper::javaClassStatic(), value);
+  }
+
+  JVariant_HybridBaseSpec_OptionalWrapper_impl::Second::Value JVariant_HybridBaseSpec_OptionalWrapper_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<JOptionalWrapper>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

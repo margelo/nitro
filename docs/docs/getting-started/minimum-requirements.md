@@ -1,24 +1,29 @@
 ---
-description: Check the React Native, iOS, Android, Swift, Kotlin, Gradle, and C++ requirements needed to use Nitro Modules.
+description: Check the React Native, iOS/macOS/tvOS/visionOS, Android, and environment requirements needed to use Nitro Modules.
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+import Tabs from '@theme/Tabs'; import TabItem from '@theme/TabItem';
 
 # Minimum Requirements
 
-Nitro is a Framework built on top of newer APIs like `jsi::NativeState`.
-To use Nitro, make sure your app meets the minimum requirements:
+Nitro V1's React Native package requires React Native 0.88 or newer with the New Architecture.
 
 <Tabs groupId="platform">
-  <TabItem value="ios" label="iOS" default>
-    - react-native 0.75 or higher
-    - Xcode 16.4 or higher
-    - Swift 5.9 or higher
+  <TabItem value="apple" label="Apple" default>
+    - iOS 16, macOS 13, tvOS 16 or visionOS 1 or higher
+    - Xcode with Swift 6.4 or higher
+    - Swift Package Manager integration (`npx react-native spm`)
+
   </TabItem>
   <TabItem value="android" label="Android">
-    - react-native 0.75 or higher
-    - `compileSdkVersion` 34 or higher
-    - `ndkVersion` 27 or higher
+    Use the Android SDK, NDK, and Gradle versions required by your React Native release.
+
   </TabItem>
+
 </Tabs>
+
+For an existing CocoaPods project, run `npx react-native spm add --deintegrate` from the app directory to convert its iOS integration. This
+step requires CocoaPods to remove its existing integration. Nitro's podspec contains discovery metadata for the React Native CLI; native
+builds use SwiftPM.
+
+Standalone `nitro-core` projects do not depend on React Native.

@@ -4,28 +4,72 @@ import android.hardware.HardwareBuffer
 import android.util.Log
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import com.margelo.nitro.core.AnyMap
-import com.margelo.nitro.core.AnyValue
+import com.margelo.nitro.core.AnyJSON
 import com.margelo.nitro.core.ArrayBuffer
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.NullType
 import com.margelo.nitro.core.Promise
+import com.margelo.nitro.core.callAndForget
+import com.margelo.nitro.core.callAsync
+import com.margelo.nitro.core.callSync
+import com.margelo.nitro.core.decode
+import com.margelo.nitro.core.encode
+import com.margelo.nitro.core.invoke
 import com.margelo.nitro.core.resolved
+import com.margelo.nitro.test.external.HybridSharedSpecializationsSpec
 import com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.serialization.builtins.MapSerializer
+import kotlinx.serialization.builtins.serializer
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
 import java.math.BigDecimal
-import java.time.Instant
 
 @Keep
 @DoNotStrip
 class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
   private var pendingPromise: Promise<Double>? = null
 
-  private companion object {
-    val promiseScope = CoroutineScope(Dispatchers.Default)
+  companion object : HybridTestObjectSwiftKotlinSpec.Companion {
+    override fun constructor(): HybridTestObjectKotlin = HybridTestObjectKotlin()
+
+    override val readonlyNumber: Double = 42.0
+
+    @Volatile override var sharedNumber: Double = 0.0
+
+    override fun staticAdd(
+      a: Double,
+      b: Double,
+    ): Double = a + b
+
+    override fun staticNegate(value: Boolean): Boolean = !value
+
+    override fun staticConcat(
+      a: String,
+      b: String,
+    ): String = a + b
+
+    override fun staticBouncePoint(point: StaticPoint): StaticPoint = point
+
+    override fun staticThrow(message: String): Unit = throw Error(message)
+
+    private val promiseScope = CoroutineScope(Dispatchers.Default)
+    private val jsonObjectSerializer = MapSerializer(String.serializer(), JsonElement.serializer())
   }
+
+  private var computedValueStorage: Double = 0.0
+  override var computedValue: Double
+    get() = computedValueStorage * 2
+    set(value) {
+      computedValueStorage = value + 1
+    }
 
   override var numberValue: Double = 0.0
   override var boolValue: Boolean = false
@@ -46,7 +90,7 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
   override var optionalEnum: Powertrain? = null
   override var optionalOldEnum: OldEnum? = null
   override var optionalEnumPlusOne: TruckPowertrain? = null
-  override var optionalCallback: ((value: Double) -> Unit)? = null
+  override var optionalCallback: Callback<(value: Double) -> Unit>? = null
 
   override val hasBoolean = false
   override val isBoolean = false
@@ -122,20 +166,131 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
 
   override fun complexEnumCallback(
     array: Array<Powertrain>,
-    callback: (array: Array<Powertrain>) -> Unit,
+    callback: Callback<(array: Array<Powertrain>) -> Unit>,
   ) {
     callback(array)
+  }
+
+  override fun callEnumArrayCallback(
+    array: Array<Powertrain>,
+    callback: Callback<(array: Array<Powertrain>) -> Array<Powertrain>>,
+  ): Array<Powertrain> {
+    return callback.callSync(array)
+  }
+
+  override fun getEnumArrayCallback(): Callback<(array: Array<Powertrain>) -> Array<Powertrain>> {
+    return Callback.native { array -> array }
+  }
+
+  override fun callEnumArrayPromiseCallback(callback: Callback<() -> Promise<Array<Powertrain>>>): Promise<Array<Powertrain>> {
+    return Promise.async {
+      callback().await().await()
+    }
+  }
+
+  override fun awaitEnumArrayPromise(promise: Promise<Array<Powertrain>>): Promise<Array<Powertrain>> {
+    return Promise.async {
+      return@async promise.await()
+    }
+  }
+
+  override fun callNestedStructCallback(
+    value: Array<Array<Person?>>,
+    callback: Callback<(value: Array<Array<Person?>>) -> Array<Array<Person?>>>,
+  ): Array<Array<Person?>> {
+    return callback.callSync(value)
+  }
+
+  override fun bounceUnsignedArray(array: Array<ULong>): Array<ULong> {
+    return array
+  }
+
+  override fun bounceNestedUnsignedArray(array: Array<Array<ULong>>): Array<Array<ULong>> {
+    return array
+  }
+
+  override fun bounceOptionalUnsignedArray(array: Array<ULong>?): Array<ULong>? {
+    return array
+  }
+
+  override fun bounceUnsignedArrayAsync(array: Array<ULong>): Promise<Array<ULong>> {
+    return Promise.async {
+      return@async array
+    }
+  }
+
+  override fun callUnsignedArrayCallback(
+    array: Array<ULong>,
+    callback: Callback<(array: Array<ULong>) -> Array<ULong>>,
+  ): Array<ULong> {
+    return callback.callSync(array)
+  }
+
+  override fun bounceUnsignedVariant(variant: Variant_ULong_String): Variant_ULong_String {
+    // Rebuild the case so it goes through the public ULong constructor.
+    return when (variant) {
+      is Variant_ULong_String.First -> Variant_ULong_String.First(variant.value)
+      is Variant_ULong_String.Second -> Variant_ULong_String.Second(variant.value)
+    }
+  }
+
+  override fun bounceUnsignedArrayVariant(variant: Variant_Array_ULong__String): Variant_Array_ULong__String {
+    return variant.match(
+      { array -> Variant_Array_ULong__String.create(array) },
+      { string -> Variant_Array_ULong__String.create(string) },
+    )
+  }
+
+  override fun bounceUnsignedMap(map: Map<String, ULong>): Map<String, ULong> {
+    return map
+  }
+
+  override fun bounceUnsignedArrayMap(map: Map<String, Array<ULong>>): Map<String, Array<ULong>> {
+    return map
+  }
+
+  override fun bounceUnsignedAsync(value: ULong): Promise<ULong> {
+    return Promise.async {
+      return@async value
+    }
+  }
+
+  override fun callUnsignedCallbackAsync(
+    value: ULong,
+    callback: Callback<(value: ULong) -> ULong>,
+  ): Promise<ULong> {
+    return callback.callAsync(value)
+  }
+
+  override fun callUnsignedArrayCallbackAsync(
+    array: Array<ULong>,
+    callback: Callback<(array: Array<ULong>) -> Array<ULong>>,
+  ): Promise<Array<ULong>> {
+    return callback.callAsync(array)
+  }
+
+  override fun bounceNestedUnsignedArrayAsync(array: Array<Array<ULong>>): Promise<Array<Array<ULong>>> {
+    return Promise.async {
+      return@async array
+    }
+  }
+
+  override fun callNestedUnsignedArrayCallback(
+    array: Array<Array<ULong>>,
+    callback: Callback<(array: Array<Array<ULong>>) -> Array<Array<ULong>>>,
+  ): Array<Array<ULong>> {
+    return callback.callSync(array)
   }
 
   override fun bounceHybridObjects(array: Array<HybridChildSpec>): Array<HybridChildSpec> {
     return array
   }
 
-  override fun bounceFunctions(functions: Array<() -> Unit>): Array<() -> Unit> {
+  override fun bounceFunctions(functions: Array<Callback<() -> Unit>>): Array<Callback<() -> Unit>> {
     return functions
   }
 
-  override fun bounceMaps(maps: Array<AnyMap>): Array<AnyMap> {
+  override fun bounceMaps(maps: Array<AnyJSON>): Array<AnyJSON> {
     return maps
   }
 
@@ -162,66 +317,49 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     return strings
   }
 
-  override fun currentDate(): java.time.Instant {
-    return Instant.now()
+  override fun createMap(): AnyJSON {
+    val values = listOf(JsonPrimitive(numberValue), JsonPrimitive(boolValue), JsonPrimitive(stringValue), JsonPrimitive(int64Value))
+    val objectValue =
+      buildJsonObject {
+        put("number", JsonPrimitive(numberValue))
+        put("bool", JsonPrimitive(boolValue))
+        put("string", JsonPrimitive(stringValue))
+        put("int64", JsonPrimitive(int64Value))
+        put("null", JsonNull)
+        put("array", JsonArray(values + listOf(JsonArray(values))))
+      }
+    val map =
+      buildJsonObject {
+        put("number", JsonPrimitive(numberValue))
+        put("bool", JsonPrimitive(boolValue))
+        put("string", JsonPrimitive(stringValue))
+        put("int64", JsonPrimitive(int64Value))
+        put("null", JsonNull)
+        put("array", JsonArray(values))
+        put("object", objectValue)
+      }
+    return AnyJSON.encode(map)
   }
 
-  override fun add1Hour(date: Instant): Instant {
-    val oneHourInSeconds = 1L * 60 * 60
-    return date.plusSeconds(oneHourInSeconds)
-  }
-
-  override fun createMap(): AnyMap {
-    val map = AnyMap()
-    map.setDouble("number", numberValue)
-    map.setBoolean("bool", boolValue)
-    map.setString("string", stringValue)
-    map.setInt64("int64", int64Value)
-    map.setNull("null")
-    val array = arrayOf(AnyValue(numberValue), AnyValue(boolValue), AnyValue(stringValue), AnyValue(int64Value))
-    map.setAnyArray("array", array)
-    map.setAnyObject(
-      "object",
-      mapOf(
-        "number" to AnyValue(numberValue),
-        "bool" to AnyValue(boolValue),
-        "string" to AnyValue(stringValue),
-        "int64" to AnyValue(int64Value),
-        "null" to AnyValue(),
-        "array" to
-          AnyValue(
-            arrayOf(
-              AnyValue(numberValue),
-              AnyValue(boolValue),
-              AnyValue(stringValue),
-              AnyValue(int64Value),
-              AnyValue(array),
-            ),
-          ),
-      ),
-    )
-    return map
-  }
-
-  override fun getMapKeys(map: AnyMap): Array<String> {
-    return map.getAllKeys()
+  override fun getMapKeys(map: AnyJSON): Array<String> {
+    return map.decode<JsonObject>().keys.toTypedArray()
   }
 
   override fun mergeMaps(
-    a: AnyMap,
-    b: AnyMap,
-  ): AnyMap {
-    a.merge(b)
-    return a
+    a: AnyJSON,
+    b: AnyJSON,
+  ): AnyJSON {
+    val result = a.decode(jsonObjectSerializer) + b.decode(jsonObjectSerializer)
+    return AnyJSON.encode(jsonObjectSerializer, result)
   }
 
-  override fun copyAnyMap(map: AnyMap): AnyMap {
-    val copy = map.toHashMap()
-    return AnyMap.fromMap(copy, false)
+  override fun copyAnyMap(map: AnyJSON): AnyJSON {
+    return AnyJSON(map.stringRepresentation)
   }
 
-  override fun mapRoundtrip(map: AnyMap): AnyMap {
-    return map
+  override fun mapRoundtrip(map: AnyJSON): AnyJSON {
+    val value = map.decode<JsonElement>()
+    return AnyJSON.encode(value)
   }
 
   override fun funcThatThrows(): Double {
@@ -262,6 +400,14 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     boo: Boolean?,
   ): Boolean {
     return boo ?: false
+  }
+
+  override fun parseTruckPowertrain(value: String): TruckPowertrain? {
+    return TruckPowertrain.fromString(value)
+  }
+
+  override fun stringifyTruckPowertrain(value: TruckPowertrain): String {
+    return value.stringValue
   }
 
   override fun bounceMap(map: Map<String, Variant_Boolean_Double>): Map<String, Variant_Boolean_Double> {
@@ -377,52 +523,130 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     }
   }
 
-  override fun callCallback(callback: () -> Unit) {
+  override fun callCallback(callback: Callback<() -> Unit>) {
     callback()
   }
 
-  override fun callCallbackThatReturnsPromiseVoid(callback: () -> Promise<Promise<Unit>>): Promise<Unit> {
+  override fun callInlineCallback(callback: Callback<() -> Unit>) {
+    callback.callSync()
+  }
+
+  override fun callInlineCallbackWithValue(
+    value: Double,
+    callback: Callback<(value: Double) -> Double>,
+  ): Double {
+    return callback.callSync(value)
+  }
+
+  override fun callCallbackThatReturnsPromiseVoid(callback: Callback<() -> Promise<Unit>>): Promise<Unit> {
     return Promise.async {
-      val callPromise = callback()
-      val resultPromise = callPromise.await()
-      resultPromise.await()
+      callback().await().await()
     }
   }
 
-  override fun createNativeCallback(wrappingJsCallback: (num: Double) -> Unit): (Double) -> Unit {
-    return { num ->
+  override fun createNativeCallback(wrappingJsCallback: Callback<(num: Double) -> Unit>): Callback<(num: Double) -> Unit> {
+    return Callback.native { num ->
       wrappingJsCallback(num)
     }
   }
 
   override fun callWithOptional(
     value: Double?,
-    callback: (maybe: Double?) -> Unit,
+    callback: Callback<(maybe: Double?) -> Unit>,
   ) {
     callback(value)
   }
 
-  override fun getValueFromJSCallbackAndWait(getValue: (() -> Promise<Double>)): Promise<Double> {
+  override fun getValueFromJSCallbackAndWait(getValue: Callback<() -> Double>): Promise<Double> {
     return Promise.async {
-      val jsResult = getValue().await()
-      return@async jsResult
+      getValue().await()
     }
   }
 
   override fun getValueFromJsCallback(
-    callback: (() -> Promise<String>),
-    andThenCall: ((valueFromJs: String) -> Unit),
+    callback: Callback<() -> String>,
+    andThenCall: Callback<(valueFromJs: String) -> Unit>,
   ): Promise<Unit> {
     return Promise.async {
       val jsResult = callback().await()
-      andThenCall(jsResult)
+      andThenCall.callAndForget(jsResult)
     }
   }
 
+  override fun callSyncCallback(
+    value: Double,
+    callback: Callback<(value: Double) -> Unit>,
+  ) {
+    callback.callSync(value)
+  }
+
+  override fun callAsyncCallback(
+    value: Double,
+    callback: Callback<(value: Double) -> Double>,
+  ): Promise<Double> {
+    return callback.callAsync(value)
+  }
+
+  override fun callAsyncVoidCallback(callback: Callback<() -> Unit>): Promise<Unit> {
+    return callback.callAsync()
+  }
+
+  override fun callAsyncBooleanCallback(
+    value: Boolean,
+    callback: Callback<(value: Boolean) -> Boolean>,
+  ): Promise<Boolean> {
+    return callback.callAsync(value)
+  }
+
+  override fun awaitAsyncCallback(
+    value: Double,
+    callback: Callback<(value: Double) -> Double>,
+  ): Promise<Double> {
+    return Promise.async {
+      val result = callback.callAsync(value).await()
+      return@async result + 1
+    }
+  }
+
+  override fun callAndForgetCallback(
+    value: Double,
+    callback: Callback<(value: Double) -> Double>,
+  ) {
+    callback.callAndForget(value)
+  }
+
+  override fun callNativeCallbackAsync(value: Double): Promise<Double> {
+    val callback: Callback<(value: Double) -> Double> = Callback.native { input -> input * 2 }
+    return callback.callAsync(value)
+  }
+
+  override fun callThrowingNativeCallbackAsync(message: String): Promise<Unit> {
+    val callback: Callback<() -> Unit> = Callback.native { throw Error(message) }
+    return callback.callAsync()
+  }
+
+  override fun callThrowingNativeCallbackAndForget(message: String) {
+    val callback: Callback<() -> Unit> = Callback.native { throw Error(message) }
+    callback.callAndForget()
+  }
+
+  override fun callInlineCallbackThenEscape(
+    value: Double,
+    callback: Callback<(value: Double) -> Double>,
+  ): Promise<Double> {
+    // Kotlin cannot borrow callbacks, so this one is already escaped.
+    val first = callback.callSync(value)
+    return callback.callAsync(first)
+  }
+
+  override fun getSharedNumberCallback(shared: HybridSharedSpecializationsSpec): Callback<(value: Double) -> Unit> {
+    return shared.numberCallback
+  }
+
   override fun callAll(
-    first: () -> Unit,
-    second: () -> Unit,
-    third: () -> Unit,
+    first: Callback<() -> Unit>,
+    second: Callback<() -> Unit>,
+    third: Callback<() -> Unit>,
   ) {
     first()
     second()
@@ -430,45 +654,43 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
   }
 
   override fun callSumUpNTimes(
-    callback: () -> Promise<Double>,
+    callback: Callback<() -> Double>,
     n: Double,
   ): Promise<Double> {
-    var result = 0.0
     return Promise.async {
-      for (i in 1..n.toInt()) {
-        val current = callback().await()
-        result += current
-      }
-      return@async result
+      var result = 0.0
+      repeat(n.toInt()) { result += callback().await() }
+      result
     }
   }
 
-  override fun callbackAsyncPromise(callback: () -> Promise<Promise<Double>>): Promise<Double> {
+  override fun callbackAsyncPromise(callback: Callback<() -> Promise<Double>>): Promise<Double> {
     return Promise.async {
-      val promise = callback().await()
-      val result = promise.await()
-      return@async result
+      callback().await().await()
     }
   }
 
-  override fun callbackAsyncPromiseBuffer(callback: () -> Promise<Promise<ArrayBuffer>>): Promise<ArrayBuffer> {
-    return Promise.async {
-      val promise = callback().await()
-      val result = promise.await()
-      return@async result
-    }
+  override fun callbackAsyncPromiseBuffer(callback: Callback<() -> Promise<ArrayBuffer>>): Promise<ArrayBuffer> {
+    val result = Promise<ArrayBuffer>()
+    callback()
+      .then { promise ->
+        promise
+          .then { buffer -> result.resolve(buffer) }
+          .catch { error -> result.reject(error) }
+      }.catch { error -> result.reject(error) }
+    return result
   }
 
-  override fun getComplexCallback(): (Double) -> Unit {
-    return { value ->
+  override fun getComplexCallback(): Callback<(value: Double) -> Unit> {
+    return Callback.native { value ->
       Log.i(TAG, "Callback called with $value.")
     }
   }
 
   override fun twoOptionalCallbacks(
     value: Double,
-    first: ((value: Double) -> Unit)?,
-    second: ((value: String) -> Unit)?,
+    first: Callback<(value: Double) -> Unit>?,
+    second: Callback<(value: String) -> Unit>?,
   ) {
     first?.let { first ->
       first(value)
@@ -478,7 +700,7 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     }
   }
 
-  override fun errorCallback(onError: (error: Throwable) -> Unit) {
+  override fun errorCallback(onError: Callback<(error: Throwable) -> Unit>) {
     val error = Error("Some Error!")
     onError(error)
   }
@@ -519,6 +741,10 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
   override fun jsStyleObjectAsParameters(params: JsStyleStruct) {
     params.onChanged(params.value)
   }
+
+  override fun roundtripUnsignedScalar(value: UnsignedScalar): UnsignedScalar = value
+
+  override fun roundtripUnsignedValues(value: UnsignedValues): UnsignedValues = value
 
   override fun bounceWrappedJsStyleStruct(value: WrappedJsStruct): WrappedJsStruct {
     return value
@@ -630,7 +856,7 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
   override fun getBufferLastItem(buffer: ArrayBuffer): Double {
     val byteBuffer = buffer.getBuffer(false)
     val lastItem = byteBuffer[buffer.size - 1]
-    return lastItem.toDouble()
+    return lastItem.toUByte().toDouble()
   }
 
   override fun setAllValuesTo(
@@ -665,6 +891,14 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     return HybridChild()
   }
 
+  override fun createGrandchild(): HybridGrandchildSpec = HybridGrandchild()
+
+  override fun createChildActualGrandchild(): HybridChildSpec = HybridGrandchild()
+
+  override fun createBaseActualGrandchild(): HybridBaseSpec = HybridGrandchild()
+
+  override fun bounceGrandchild(grandchild: HybridGrandchildSpec): HybridGrandchildSpec = grandchild
+
   override fun bounceChild(child: HybridChildSpec): HybridChildSpec {
     return child
   }
@@ -694,16 +928,16 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     }
   }
 
-  override fun callbackSync(callback: () -> Double): Double {
-    val value = callback()
+  override fun callbackSync(callback: Callback<() -> Double>): Double {
+    val value = callback.callSync()
     return value
   }
 
-  override fun getSyncNumberCallback(): () -> Double {
-    return { 55.0 }
+  override fun getSyncNumberCallback(): Callback<() -> Double> {
+    return Callback.native { 55.0 }
   }
 
-  override fun bounceSyncInt64Callback(callback: (Long) -> Long): (Long) -> Long {
+  override fun bounceSyncInt64Callback(callback: Callback<(value: Long) -> Long>): Callback<(value: Long) -> Long> {
     return callback
   }
 
@@ -715,12 +949,14 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     return externalStruct
   }
 
+  override fun bounceCppOnlyValue(value: CppOnlyValue): CppOnlyValue = value
+
   override fun bounceExternalVariant(variant: StringOrExternal): StringOrExternal {
     return variant
   }
 
-  override fun createExternalVariantFromFunc(factory: () -> HybridSomeExternalObjectSpec): HybridSomeExternalObjectSpec {
-    val obj = factory()
+  override fun createExternalVariantFromFunc(factory: Callback<() -> HybridSomeExternalObjectSpec>): HybridSomeExternalObjectSpec {
+    val obj = factory.callSync()
     return obj
   }
 

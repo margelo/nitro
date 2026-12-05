@@ -19,7 +19,37 @@ enum class TruckPowertrain(@DoNotStrip @Keep val value: Int) {
   ELECTRIC(0),
   GAS(1),
   HYBRID(2),
-  DIESEL(3);
+  DIESEL(3),
+  _2STROKE(4);
 
-  companion object
+  /**
+   * Get the String value this TruckPowertrain represents.
+   */
+  val stringValue: String
+    get() =
+      when (this) {
+        ELECTRIC -> "electric"
+        GAS -> "gas"
+        HYBRID -> "hybrid"
+        DIESEL -> "diesel"
+        _2STROKE -> "2stroke"
+      }
+
+  override fun toString(): String = stringValue
+
+  companion object {
+    /**
+     * Get a TruckPowertrain for the given String value, or
+     * return `null` if the given value was invalid/unknown.
+     */
+    fun fromString(value: String): TruckPowertrain? =
+      when (value) {
+        "electric" -> ELECTRIC
+        "gas" -> GAS
+        "hybrid" -> HYBRID
+        "diesel" -> DIESEL
+        "2stroke" -> _2STROKE
+        else -> null
+      }
+  }
 }

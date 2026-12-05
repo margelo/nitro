@@ -9,7 +9,6 @@ package com.margelo.nitro.test
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 import com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
 
 /**
@@ -22,18 +21,14 @@ data class ExternalObjectStruct(
   @Keep
   val someExternal: com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
 ) {
-  /* primary constructor */
-
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is ExternalObjectStruct) return false
-    return Objects.deepEquals(this.someExternal, other.someExternal)
+    return this.someExternal == other.someExternal
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      someExternal
-    ).contentDeepHashCode()
+    return this.someExternal.hashCode()
   }
 
   companion object {

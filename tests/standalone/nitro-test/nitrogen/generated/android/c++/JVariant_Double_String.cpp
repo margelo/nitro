@@ -5,22 +5,37 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_Double_String.hpp"
+#include <NitroTest/private/JVariant_Double_String.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_Double_String to std::variant<double, std::string>
-   */
-  std::variant<double, std::string> JVariant_Double_String::toCpp() const {
-    if (isInstanceOf(JVariant_Double_String_impl::First::javaClassStatic())) {
-      // It's a `double`
-      auto jniValue = static_cast<const JVariant_Double_String_impl::First*>(this)->getValue();
-      return jniValue;
-    } else if (isInstanceOf(JVariant_Double_String_impl::Second::javaClassStatic())) {
-      // It's a `std::string`
-      auto jniValue = static_cast<const JVariant_Double_String_impl::Second*>(this)->getValue();
-      return jniValue->toStdString();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_Double_String::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_Double_String> JVariant_Double_String_impl::First::create(jdouble value) {
+    static const auto method = JVariant_Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Double_String>(jdouble)>("createFirst");
+    return method(JVariant_Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Double_String_impl::First::Value JVariant_Double_String_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<jdouble>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Double_String> JVariant_Double_String_impl::Second::create(jni::alias_ref<jni::JString> value) {
+    static const auto method = JVariant_Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Double_String>(jni::alias_ref<jni::JString>)>("createSecond");
+    return method(JVariant_Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Double_String_impl::Second::Value JVariant_Double_String_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JString>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

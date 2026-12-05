@@ -15,11 +15,11 @@ import com.facebook.proguard.annotations.DoNotStrip
  */
 @Suppress("ClassName")
 @DoNotStrip
-sealed class NamedVariant {
+sealed class NamedVariant private constructor(@DoNotStrip private val index: Int) {
   @DoNotStrip
-  data class First(@DoNotStrip val value: String): NamedVariant()
+  data class First(@DoNotStrip val value: String): NamedVariant(0)
   @DoNotStrip
-  data class Second(@DoNotStrip val value: Car): NamedVariant()
+  data class Second(@DoNotStrip val value: Car): NamedVariant(1)
 
   inline fun <reified T> asType(): T? {
     return when (this) {
@@ -53,9 +53,11 @@ sealed class NamedVariant {
 
   companion object {
     @JvmStatic
+    @JvmName("createFirst")
     @DoNotStrip
     fun create(value: String): NamedVariant = First(value)
     @JvmStatic
+    @JvmName("createSecond")
     @DoNotStrip
     fun create(value: Car): NamedVariant = Second(value)
   }

@@ -15,11 +15,11 @@ import com.facebook.proguard.annotations.DoNotStrip
  */
 @Suppress("ClassName")
 @DoNotStrip
-sealed class Variant_HybridBaseSpec_OptionalWrapper {
+sealed class Variant_HybridBaseSpec_OptionalWrapper private constructor(@DoNotStrip private val index: Int) {
   @DoNotStrip
-  data class First(@DoNotStrip val value: HybridBaseSpec): Variant_HybridBaseSpec_OptionalWrapper()
+  data class First(@DoNotStrip val value: HybridBaseSpec): Variant_HybridBaseSpec_OptionalWrapper(0)
   @DoNotStrip
-  data class Second(@DoNotStrip val value: OptionalWrapper): Variant_HybridBaseSpec_OptionalWrapper()
+  data class Second(@DoNotStrip val value: OptionalWrapper): Variant_HybridBaseSpec_OptionalWrapper(1)
 
   inline fun <reified T> asType(): T? {
     return when (this) {
@@ -53,9 +53,11 @@ sealed class Variant_HybridBaseSpec_OptionalWrapper {
 
   companion object {
     @JvmStatic
+    @JvmName("createFirst")
     @DoNotStrip
     fun create(value: HybridBaseSpec): Variant_HybridBaseSpec_OptionalWrapper = First(value)
     @JvmStatic
+    @JvmName("createSecond")
     @DoNotStrip
     fun create(value: OptionalWrapper): Variant_HybridBaseSpec_OptionalWrapper = Second(value)
   }

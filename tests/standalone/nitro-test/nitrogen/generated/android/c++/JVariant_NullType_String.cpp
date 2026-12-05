@@ -5,22 +5,38 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_NullType_String.hpp"
+#include <NitroTest/private/JVariant_NullType_String.hpp>
+#include <NitroModules/Null.hpp>
+#include <NitroModules/JNIConverter+Null.hpp>
+#include <NitroModules/JSIConverter+JNull.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_NullType_String to std::variant<nitro::NullType, std::string>
-   */
-  std::variant<nitro::NullType, std::string> JVariant_NullType_String::toCpp() const {
-    if (isInstanceOf(JVariant_NullType_String_impl::First::javaClassStatic())) {
-      // It's a `nitro::NullType`
-      auto jniValue = static_cast<const JVariant_NullType_String_impl::First*>(this)->getValue();
-      return nitro::null;
-    } else if (isInstanceOf(JVariant_NullType_String_impl::Second::javaClassStatic())) {
-      // It's a `std::string`
-      auto jniValue = static_cast<const JVariant_NullType_String_impl::Second*>(this)->getValue();
-      return jniValue->toStdString();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_NullType_String::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_NullType_String> JVariant_NullType_String_impl::First::create(jni::alias_ref<JNull> value) {
+    static const auto method = JVariant_NullType_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_NullType_String>(jni::alias_ref<JNull>)>("createFirst");
+    return method(JVariant_NullType_String::javaClassStatic(), value);
+  }
+
+  JVariant_NullType_String_impl::First::Value JVariant_NullType_String_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JNull>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_NullType_String> JVariant_NullType_String_impl::Second::create(jni::alias_ref<jni::JString> value) {
+    static const auto method = JVariant_NullType_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_NullType_String>(jni::alias_ref<jni::JString>)>("createSecond");
+    return method(JVariant_NullType_String::javaClassStatic(), value);
+  }
+
+  JVariant_NullType_String_impl::Second::Value JVariant_NullType_String_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JString>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

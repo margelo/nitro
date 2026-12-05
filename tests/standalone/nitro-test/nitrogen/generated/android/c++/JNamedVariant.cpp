@@ -5,22 +5,36 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JNamedVariant.hpp"
+#include <NitroTest/private/JNamedVariant.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroTest/private/JCar.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JNamedVariant to std::variant<std::string, Car>
-   */
-  std::variant<std::string, Car> JNamedVariant::toCpp() const {
-    if (isInstanceOf(JNamedVariant_impl::First::javaClassStatic())) {
-      // It's a `std::string`
-      auto jniValue = static_cast<const JNamedVariant_impl::First*>(this)->getValue();
-      return jniValue->toStdString();
-    } else if (isInstanceOf(JNamedVariant_impl::Second::javaClassStatic())) {
-      // It's a `Car`
-      auto jniValue = static_cast<const JNamedVariant_impl::Second*>(this)->getValue();
-      return jniValue->toCpp();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JNamedVariant::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JNamedVariant> JNamedVariant_impl::First::create(jni::alias_ref<jni::JString> value) {
+    static const auto method = JNamedVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JNamedVariant>(jni::alias_ref<jni::JString>)>("createFirst");
+    return method(JNamedVariant::javaClassStatic(), value);
+  }
+
+  JNamedVariant_impl::First::Value JNamedVariant_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JString>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JNamedVariant> JNamedVariant_impl::Second::create(jni::alias_ref<JCar> value) {
+    static const auto method = JNamedVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JNamedVariant>(jni::alias_ref<JCar>)>("createSecond");
+    return method(JNamedVariant::javaClassStatic(), value);
+  }
+
+  JNamedVariant_impl::Second::Value JNamedVariant_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<JCar>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

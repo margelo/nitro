@@ -5,15 +5,31 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridRecyclableTestViewSpec.hpp"
-
-
-
-#include <optional>
+#include <NitroTest/private/JHybridRecyclableTestViewSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridRecyclableTestViewSpec> JHybridRecyclableTestViewSpec::JavaPart::getJHybridRecyclableTestViewSpec() {
+  JHybridRecyclableTestViewSpec::~JHybridRecyclableTestViewSpec() = default;
+
+
+
+  const std::shared_ptr<const HybridClass>& JHybridRecyclableTestViewSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("isBlue", &JHybridRecyclableTestViewSpec::getIsBlue, &JHybridRecyclableTestViewSpec::setIsBlue);
+      clazz.registerHybridProperty("nativeDefaultValue", &JHybridRecyclableTestViewSpec::getNativeDefaultValue, &JHybridRecyclableTestViewSpec::setNativeDefaultValue);
+      clazz.registerHybridMethod("getInvalidLifecycleOrderCount", &JHybridRecyclableTestViewSpec::getInvalidLifecycleOrderCount);
+      clazz.registerHybridMethod("getOnDropViewCount", &JHybridRecyclableTestViewSpec::getOnDropViewCount);
+      clazz.registerHybridMethod("getPrepareForRecycleCount", &JHybridRecyclableTestViewSpec::getPrepareForRecycleCount);
+      clazz.registerHybridMethod("getNativeDefaultValueSetterCallCount", &JHybridRecyclableTestViewSpec::getNativeDefaultValueSetterCallCount);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridRecyclableTestViewSpec> JHybridRecyclableTestViewSpecJavaPart::getJHybridRecyclableTestViewSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridRecyclableTestViewSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -26,7 +42,13 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridRecyclableTestViewSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridRecyclableTestViewSpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridRecyclableTestViewSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridRecyclableTestViewSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridRecyclableTestViewSpec::JavaPart!");
@@ -41,44 +63,44 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  bool JHybridRecyclableTestViewSpec::getIsBlue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jboolean()>("isBlue");
-    auto __result = method(_javaPart);
-    return static_cast<bool>(__result);
+  jboolean JHybridRecyclableTestViewSpec::getIsBlue() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jboolean()>("isBlue");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridRecyclableTestViewSpec::setIsBlue(bool isBlue) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jboolean /* isBlue */)>("setBlue");
-    method(_javaPart, isBlue);
+  void JHybridRecyclableTestViewSpec::setIsBlue(jboolean isBlue) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jboolean /* isBlue */)>("setBlue");
+    __method(_javaPart, CxxPart::getClass(), isBlue);
   }
-  std::optional<double> JHybridRecyclableTestViewSpec::getNativeDefaultValue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JDouble>()>("getNativeDefaultValue");
-    auto __result = method(_javaPart);
-    return __result != nullptr ? std::make_optional(__result->value()) : std::nullopt;
+  jni::local_ref<JOptional<jni::JDouble>> JHybridRecyclableTestViewSpec::getNativeDefaultValue() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getNativeDefaultValue");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
-  void JHybridRecyclableTestViewSpec::setNativeDefaultValue(std::optional<double> nativeDefaultValue) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(jni::alias_ref<jni::JDouble> /* nativeDefaultValue */)>("setNativeDefaultValue");
-    method(_javaPart, nativeDefaultValue.has_value() ? jni::JDouble::valueOf(nativeDefaultValue.value()) : nullptr);
+  void JHybridRecyclableTestViewSpec::setNativeDefaultValue(const jni::local_ref<JOptional<jni::JDouble>>& nativeDefaultValue) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>> /* nativeDefaultValue */)>("setNativeDefaultValue");
+    __method(_javaPart, CxxPart::getClass(), nativeDefaultValue);
   }
 
   // Methods
-  double JHybridRecyclableTestViewSpec::getInvalidLifecycleOrderCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getInvalidLifecycleOrderCount");
-    auto __result = method(_javaPart);
+  jdouble JHybridRecyclableTestViewSpec::getInvalidLifecycleOrderCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getInvalidLifecycleOrderCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  double JHybridRecyclableTestViewSpec::getOnDropViewCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getOnDropViewCount");
-    auto __result = method(_javaPart);
+  jdouble JHybridRecyclableTestViewSpec::getOnDropViewCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getOnDropViewCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  double JHybridRecyclableTestViewSpec::getPrepareForRecycleCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getPrepareForRecycleCount");
-    auto __result = method(_javaPart);
+  jdouble JHybridRecyclableTestViewSpec::getPrepareForRecycleCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getPrepareForRecycleCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  double JHybridRecyclableTestViewSpec::getNativeDefaultValueSetterCallCount() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getNativeDefaultValueSetterCallCount");
-    auto __result = method(_javaPart);
+  jdouble JHybridRecyclableTestViewSpec::getNativeDefaultValueSetterCallCount() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNativeDefaultValueSetterCallCount");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
 

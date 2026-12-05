@@ -1,39 +1,36 @@
 ---
-description: Learn how Nitro Hybrid Views render native view components in React Native while keeping Hybrid Object state and type-safe native bindings.
+description:
+  Learn how Nitro Hybrid Views render native view components in React Native while keeping Hybrid Object state and type-safe native
+  bindings.
 ---
 
 # Hybrid Views
 
-A **Hybrid View** is just a [**Hybrid Object**](hybrid-objects) that can also be rendered.
-It has one additional class-member, `view`:
+A **Hybrid View** is just a [**Hybrid Object**](hybrid-objects) that can also be rendered in react-native. It has one additional
+class-member, `view`:
 
 <div className="side-by-side-container">
 <div className="side-by-side-block">
 
-```ts title="Camera.nitro.ts"
-export interface CameraProps
-       extends HybridViewProps {
+```ts title="CameraView.nitro.ts"
+@Apple(...)
+@Android(...)
+export declare class CameraView extends HybridView {
   enableFlash: boolean
+  takePhoto(): Promise<Image>
 }
-export interface CameraMethods
-       extends HybridViewMethods { }
-
-// highlight-next-line
-export type CameraView =
-  HybridView<CameraProps, CameraMethods>
+export * from '#nitro/CameraView'
 ```
 
 </div>
 <div className="side-by-side-block">
 
-```swift title="HybridCamera.swift"
-class HybridCamera : HybridCameraSpec {
+```swift title="HybridCameraView.swift"
+class HybridCameraView : HybridCameraViewSpec {
+  let view: UIView = CameraPreviewView()
   var enableFlash: Bool = false
-
-  var view: UIView {
-    get {
-      return CameraPreviewView()
-    }
+  func takePhoto() -> any Promise<any HybridImageSpec> {
+    ...
   }
 }
 ```
@@ -43,24 +40,19 @@ class HybridCamera : HybridCameraSpec {
 
 ## Rendering Hybrid Views
 
-Unlike a **Hybrid Object**, **Hybrid Views** should not be created manually. Instead, you should use the `getHostComponent(...)` function to get a renderable version of your Hybrid View:
-
-```ts
-export const Camera = getHostComponent<CameraProps, CameraMethods>(
-  'Camera',
-  () => CameraViewConfig
-)
-```
-
-This can then be rendered in React;
+Nitrogen generates a React Native Fabric component for each Hybrid View. Fabric creates its native instance; the spec does not expose a
+public JavaScript constructor:
 
 ```tsx
+import { CameraViewComponent } from './CameraView.nitro'
+
 function App() {
-  return <Camera />
+  return <CameraViewComponent />
 }
 ```
 
-Internally, the `<Camera />` view will create the `HybridCamera` hybrid object - one hybrid object per view.
+Internally, the `<CameraViewComponent />` view will create the `HybridCameraView` hybrid object and mount its `.view` - one hybrid object
+per view.
 
 ## Accessing the underlying Hybrid Object
 
@@ -69,17 +61,15 @@ To access the actual underlying object, you can use the `hybridRef`:
 ```jsx
 function App() {
   return (
-    <Camera
-      hybridRef={callback((ref) => {
-        console.log(ref.name) // <-- HybridCamera
-        const image = ref.takePhoto()
-      })}
+    <CameraViewComponent
+      hybridRef={(ref) => {
+        console.log(ref.toString()) // <-- [HybridObject CameraView]
+        ref.takePhoto()
+      }}
     />
   )
 }
 ```
-
-> Note: If you're wondering about the `callback(...)` syntax, see ["Callbacks have to be wrapped"](../guides/view-components#callbacks-have-to-be-wrapped).
 
 ## Full Guides
 

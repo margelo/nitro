@@ -3,18 +3,7 @@ import { escapeCppName, isNotDuplicate } from '../helpers.js'
 import { type SourceFile, type SourceImport } from '../SourceFile.js'
 import type { GetCodeOptions, Type, TypeKind } from './Type.js'
 
-export const VariantLabels = [
-  'first',
-  'second',
-  'third',
-  'fourth',
-  'fifth',
-  'sixth',
-  'seventh',
-  'eigth',
-  'ninth',
-  'tenth',
-] as const
+export const VariantLabels = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eigth', 'ninth', 'tenth'] as const
 type VariantLabel = (typeof VariantLabels)[number]
 
 export class VariantType implements Type {
@@ -24,11 +13,6 @@ export class VariantType implements Type {
   constructor(variants: Type[], aliasName?: string) {
     this.variants = variants
     this.aliasName = aliasName
-  }
-
-  get canBePassedByReference(): boolean {
-    // It's a variant<..> - heavy to copy
-    return true
   }
 
   get kind(): TypeKind {
@@ -45,37 +29,32 @@ export class VariantType implements Type {
   get cases(): [VariantLabel, Type][] {
     return this.variants.map((v, i) => {
       const label = VariantLabels[i]
-      if (label == null)
-        throw new Error(
-          `Variant<...> (\`${this.jsType}\`) does not support ${i} cases!`
-        )
+      if (label == null) throw new Error(`Variant<...> (\`${this.jsType}\`) does not support ${i} cases!`)
       return [label, v]
     })
   }
 
   getAliasName(language: Language, options?: GetCodeOptions): string {
     if (this.aliasName == null) {
-      const variants = this.variants.map((v) => v.getCode(language, options))
+      const variants = this.variants.map((v) => v.getCode(language, { ...options, context: 'type-argument' }))
       return escapeCppName(`Variant_${variants.join('_')}`)
     }
     return this.aliasName
   }
 
-  getCode(language: Language, options?: GetCodeOptions): string {
-    const types = this.variants
-      .map((v) => v.getCode(language, options))
-      .filter(isNotDuplicate)
+  getCode(language: Language, options: GetCodeOptions): string {
+    const types = this.variants.map((v) => v.getCode(language, { ...options, context: 'type-argument' })).filter(isNotDuplicate)
 
     switch (language) {
-      case 'c++':
-        return `std::variant<${types.join(', ')}>`
+      case 'c++': {
+        const type = `std::variant<${types.join(', ')}>`
+        return options.context === 'parameter' ? `const ${type}&` : type
+      }
       case 'swift':
       case 'kotlin':
         return this.getAliasName(language, options)
       default:
-        throw new Error(
-          `Language ${language} is not yet supported for VariantType!`
-        )
+        throw new Error(`Language ${language} is not yet supported for VariantType!`)
     }
   }
   getExtraFiles(): SourceFile[] {
@@ -83,12 +62,15 @@ export class VariantType implements Type {
   }
   getRequiredImports(language: Language): SourceImport[] {
     const imports = this.variants.flatMap((v) => v.getRequiredImports(language))
-    if (language === 'c++') {
-      imports.push({
-        language: 'c++',
-        name: 'variant',
-        space: 'system',
-      })
+    switch (language) {
+      case 'c++':
+        imports.push({
+          language: language,
+          declaration: { header: 'variant', space: 'system' },
+        })
+        break
+      case 'swift':
+        return []
     }
     return imports
   }

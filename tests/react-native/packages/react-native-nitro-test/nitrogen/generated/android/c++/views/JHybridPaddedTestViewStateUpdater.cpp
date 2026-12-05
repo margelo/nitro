@@ -5,14 +5,16 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridPaddedTestViewStateUpdater.hpp"
-#include "views/HybridPaddedTestViewComponent.hpp"
+#include <NitroTest/private/views/JHybridPaddedTestViewStateUpdater.hpp>
+#include <NitroTest/private/views/HybridPaddedTestViewComponent.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <react/fabric/StateWrapperImpl.h>
+#include <stdexcept>
 
 namespace margelo::nitro::test::views {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace react = facebook::react;
 using ConcreteStateData = react::ConcreteState<HybridPaddedTestViewState>;
 
 std::shared_ptr<const HybridPaddedTestViewProps> JHybridPaddedTestViewStateUpdater::getPropsFromStateWrapper(
@@ -45,25 +47,34 @@ void JHybridPaddedTestViewStateUpdater::updateViewProps(jni::alias_ref<jni::JCla
                                            jni::alias_ref<JHybridPaddedTestViewSpec::JavaPart> javaView,
                                            jni::alias_ref<JStateWrapper::javaobject> newState,
                                            jni::alias_ref<JStateWrapper::javaobject> oldState) {
-  std::shared_ptr<JHybridPaddedTestViewSpec> hybridView = javaView->getJHybridPaddedTestViewSpec();
   std::shared_ptr<const HybridPaddedTestViewProps> newProps = getPropsFromStateWrapper(newState);
   std::shared_ptr<const HybridPaddedTestViewProps> oldProps = getPropsFromStateWrapper(oldState);
   if (newProps == nullptr) [[unlikely]] {
     throw std::runtime_error("Current StateWrapper doesn't contain any props!");
   }
 
-  // Update only props that differ from the previous State snapshot.
-  
+  const bool hasTransactionPropChanges = oldProps == nullptr
+      ? newProps->hasAnyProvidedProps()
+      : !newProps->hasSameProps(*oldProps);
+  if (hasTransactionPropChanges) {
+    static const auto beforeUpdate = JHybridPaddedTestViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("beforeUpdate");
+    static const auto afterUpdate = JHybridPaddedTestViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("afterUpdate");
+    beforeUpdate(javaView);
 
-  // Update hybridRef if it changed
-  if (oldProps == nullptr
-        ? newProps->hybridRef.isProvided()
-        : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
-    // hybridRef changed - call it with new this
-    const auto& maybeFunc = newProps->hybridRef.get();
-    if (maybeFunc.has_value()) {
-      maybeFunc.value()(hybridView);
+    // Update only props that differ from the previous State snapshot.
+
+
+    if (oldProps == nullptr
+          ? newProps->hybridRef.isProvided()
+          : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
+      const auto& maybeFunc = newProps->hybridRef.get();
+      if (maybeFunc.has_value()) {
+        auto hybridView = javaView->getJHybridPaddedTestViewSpec();
+        maybeFunc.value().callAndForget(hybridView);
+      }
     }
+
+    afterUpdate(javaView);
   }
 }
 

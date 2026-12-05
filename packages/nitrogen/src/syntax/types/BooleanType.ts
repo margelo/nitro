@@ -1,13 +1,8 @@
 import type { Language } from '../../getPlatformSpecs.js'
 import type { SourceFile, SourceImport } from '../SourceFile.js'
-import type { Type, TypeKind } from './Type.js'
+import type { GetCodeOptions, Type, TypeKind } from './Type.js'
 
 export class BooleanType implements Type {
-  get canBePassedByReference(): boolean {
-    // It's a primitive.
-    return false
-  }
-
   get kind(): TypeKind {
     return 'boolean'
   }
@@ -15,7 +10,7 @@ export class BooleanType implements Type {
     return true
   }
 
-  getCode(language: Language): string {
+  getCode(language: Language, _options: GetCodeOptions): string {
     switch (language) {
       case 'c++':
         return 'bool'
@@ -24,9 +19,7 @@ export class BooleanType implements Type {
       case 'kotlin':
         return 'Boolean'
       default:
-        throw new Error(
-          `Language ${language} is not yet supported for BooleanType!`
-        )
+        throw new Error(`Language ${language} is not yet supported for BooleanType!`)
     }
   }
   getExtraFiles(): SourceFile[] {

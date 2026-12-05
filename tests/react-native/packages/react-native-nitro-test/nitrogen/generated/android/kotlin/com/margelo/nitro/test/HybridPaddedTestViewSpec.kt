@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.test.HybridPaddedTestView
 import com.margelo.nitro.core.HybridObject
 import com.margelo.nitro.views.HybridView
 
@@ -27,10 +28,10 @@ import com.margelo.nitro.views.HybridView
 )
 abstract class HybridPaddedTestViewSpec: HybridView() {
   // Properties
-  
+
 
   // Methods
-  
+
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
@@ -44,12 +45,30 @@ abstract class HybridPaddedTestViewSpec: HybridView() {
     // C++ JHybridPaddedTestViewSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridPaddedTestViewSpec> = HybridPaddedTestView::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridPaddedTestViewSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridPaddedTestView
   }
 }

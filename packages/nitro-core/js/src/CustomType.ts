@@ -24,8 +24,10 @@ export interface CustomTypeConfig {
  * **You** then need to create a header file that is importable with the filename specified in {@linkcode Config.include}.
  * @example
  * ```ts
+ * // MyHybrid.nitro.ts
  * type MyOwnString = CustomType<string, 'MyOwnString', { include: 'MyOwnString.hpp' }>
- * interface MyHybrid extends HybridObject<{ … }> {
+ * @Apple({ language: 'c++', allowMultipleImplementations: true })
+ * export declare class MyHybrid extends HybridObject {
  *   getValue(): MyOwnString
  * }
  * ```
@@ -51,11 +53,7 @@ export interface CustomTypeConfig {
  * }
  * ```
  */
-export type CustomType<
-  T,
-  TypeName extends string,
-  Config extends CustomTypeConfig,
-> = T & {
+export type CustomType<T, TypeName extends string, Config extends CustomTypeConfig> = T & {
   readonly __customTypeName?: TypeName
   readonly __customTypeConfig?: Config
 }

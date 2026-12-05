@@ -1,0 +1,77 @@
+{
+  "version": 2,
+  "classes": {
+    "BenchmarkObjectCpp": {
+      "android": {
+        "implementation": {
+          "className": "HybridBenchmarkObjectCpp",
+          "include": "\"HybridBenchmarkObjectCpp.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBenchmarkObjectCpp",
+          "include": "\"HybridBenchmarkObjectCpp.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "BenchmarkObjectSwiftKotlin": {
+      "android": {
+        "implementation": {
+          "className": "HybridBenchmarkObjectKotlin"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBenchmarkObjectSwift"
+        },
+        "language": "swift"
+      }
+    },
+    "PaddedTestView": {
+      "android": {
+        "implementation": {
+          "className": "HybridPaddedTestView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridPaddedTestView"
+        },
+        "language": "swift"
+      }
+    },
+    "RecyclableTestView": {
+      "android": {
+        "implementation": {
+          "className": "HybridRecyclableTestView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridRecyclableTestView"
+        },
+        "language": "swift"
+      }
+    },
+    "TestView": {
+      "android": {
+        "implementation": {
+          "className": "HybridTestView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTestView"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

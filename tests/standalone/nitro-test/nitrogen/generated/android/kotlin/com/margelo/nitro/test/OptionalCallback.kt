@@ -9,8 +9,7 @@ package com.margelo.nitro.test
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
-
+import com.margelo.nitro.core.Callback
 
 /**
  * Represents the JavaScript object/struct "OptionalCallback".
@@ -20,20 +19,16 @@ import java.util.Objects
 data class OptionalCallback(
   @DoNotStrip
   @Keep
-  val callback: Variant_______Unit_Double?
+  val callback: Variant_Callback_______Unit__Double?
 ) {
-  /* primary constructor */
-
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is OptionalCallback) return false
-    return Objects.deepEquals(this.callback, other.callback)
+    return (this.callback == null && other.callback == null || this.callback != null && other.callback != null && this.callback == other.callback)
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      callback
-    ).contentDeepHashCode()
+    return (if (this.callback != null) this.callback.hashCode() else 0)
   }
 
   companion object {
@@ -44,7 +39,7 @@ data class OptionalCallback(
     @Keep
     @Suppress("unused")
     @JvmStatic
-    private fun fromCpp(callback: Variant_______Unit_Double?): OptionalCallback {
+    private fun fromCpp(callback: Variant_Callback_______Unit__Double?): OptionalCallback {
       return OptionalCallback(callback)
     }
   }

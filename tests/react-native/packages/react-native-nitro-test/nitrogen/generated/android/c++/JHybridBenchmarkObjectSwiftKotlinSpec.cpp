@@ -5,44 +5,67 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridBenchmarkObjectSwiftKotlinSpec.hpp"
-
-// Forward declaration of `HybridBenchmarkObjectSwiftKotlinSpec` to properly resolve imports.
-namespace margelo::nitro::test { class HybridBenchmarkObjectSwiftKotlinSpec; }
-// Forward declaration of `Car` to properly resolve imports.
-namespace margelo::nitro::test { struct Car; }
-// Forward declaration of `Powertrain` to properly resolve imports.
-namespace margelo::nitro::test { enum class Powertrain; }
-// Forward declaration of `Person` to properly resolve imports.
-namespace margelo::nitro::test { struct Person; }
-
-#include <memory>
-#include "HybridBenchmarkObjectSwiftKotlinSpec.hpp"
-#include "JHybridBenchmarkObjectSwiftKotlinSpec.hpp"
-#include <string>
-#include <vector>
-#include "Car.hpp"
-#include "JCar.hpp"
-#include "Powertrain.hpp"
-#include "JPowertrain.hpp"
-#include "Person.hpp"
-#include <optional>
-#include "JPerson.hpp"
-#include <variant>
-#include "JVariant_Double_String.hpp"
-#include <unordered_map>
+#include <NitroTest/private/JHybridBenchmarkObjectSwiftKotlinSpec.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
+#include <NitroTest/private/JCar.hpp>
+#include <NitroModules/JNIConverter+Map.hpp>
+#include <NitroModules/JSIConverter+JMap.hpp>
+#include <NitroTest/private/JVariant_Double_String.hpp>
 #include <NitroModules/ArrayBuffer.hpp>
-#include <NitroModules/JArrayBuffer.hpp>
-#include <NitroModules/Promise.hpp>
-#include <NitroModules/JPromise.hpp>
-#include "JVariant_Boolean_DoubleArray_Array_String__Double_String.hpp"
-#include <functional>
-#include "JFunc_double.hpp"
-#include <NitroModules/JNICallable.hpp>
+#include <NitroModules/JNIConverter+ArrayBuffer.hpp>
+#include <NitroModules/JSIConverter+JArrayBuffer.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroTest/private/JVariant_Boolean_DoubleArray_Array_String__Double_String.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
+#include <NitroTest/private/JCallback_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <memory>
 
 namespace margelo::nitro::test {
 
-  std::shared_ptr<JHybridBenchmarkObjectSwiftKotlinSpec> JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart::getJHybridBenchmarkObjectSwiftKotlinSpec() {
+  JHybridBenchmarkObjectSwiftKotlinSpec::~JHybridBenchmarkObjectSwiftKotlinSpec() = default;
+
+  std::shared_ptr<JHybridBenchmarkObjectSwiftKotlinSpec> JHybridBenchmarkObjectSwiftKotlinSpec::constructor() {
+    static const auto __method = JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpecJavaPart>()>("constructor_cxx");
+    auto __result = __method(JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart::javaClassStatic());
+    return JNIConverter<std::shared_ptr<JHybridBenchmarkObjectSwiftKotlinSpec>, jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpecJavaPart>>::fromJNI(__result);
+  }
+
+  const std::shared_ptr<const HybridClass>& JHybridBenchmarkObjectSwiftKotlinSpec::Class::get() {
+    static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridProperty("numberValue", &JHybridBenchmarkObjectSwiftKotlinSpec::getNumberValue, &JHybridBenchmarkObjectSwiftKotlinSpec::setNumberValue);
+      clazz.registerHybridProperty("thisObject", &JHybridBenchmarkObjectSwiftKotlinSpec::getThisObject);
+      clazz.registerHybridMethod("simpleFunc", &JHybridBenchmarkObjectSwiftKotlinSpec::simpleFunc);
+      clazz.registerHybridMethod("addNumbers", &JHybridBenchmarkObjectSwiftKotlinSpec::addNumbers);
+      clazz.registerHybridMethod("addStrings", &JHybridBenchmarkObjectSwiftKotlinSpec::addStrings);
+      clazz.registerHybridMethod("bounceNumbers", &JHybridBenchmarkObjectSwiftKotlinSpec::bounceNumbers);
+      clazz.registerHybridMethod("bounceCar", &JHybridBenchmarkObjectSwiftKotlinSpec::bounceCar);
+      clazz.registerHybridMethod("bounceSimpleMap", &JHybridBenchmarkObjectSwiftKotlinSpec::bounceSimpleMap);
+      clazz.registerHybridMethod("tryOptionalParams", &JHybridBenchmarkObjectSwiftKotlinSpec::tryOptionalParams);
+      clazz.registerHybridMethod("passVariant", &JHybridBenchmarkObjectSwiftKotlinSpec::passVariant);
+      clazz.registerHybridMethod("bounceArrayBuffer", &JHybridBenchmarkObjectSwiftKotlinSpec::bounceArrayBuffer);
+      clazz.registerHybridMethod("copyBuffer", &JHybridBenchmarkObjectSwiftKotlinSpec::copyBuffer);
+      clazz.registerHybridMethod("callbackSync", &JHybridBenchmarkObjectSwiftKotlinSpec::callbackSync);
+      clazz.registerHybridMethod("promiseReturnsInstantly", &JHybridBenchmarkObjectSwiftKotlinSpec::promiseReturnsInstantly);
+      clazz.registerHybridMethod("createPendingPromise", &JHybridBenchmarkObjectSwiftKotlinSpec::createPendingPromise);
+      clazz.registerHybridMethod("resolvePendingPromiseOnWorker", &JHybridBenchmarkObjectSwiftKotlinSpec::resolvePendingPromiseOnWorker);
+      clazz.registerHybridMethod("newBenchmarkObject", &JHybridBenchmarkObjectSwiftKotlinSpec::newBenchmarkObject);
+      clazz.registerHybridConstructor(&JHybridBenchmarkObjectSwiftKotlinSpec::constructor);
+    });
+    return hybridClass;
+  }
+
+  std::shared_ptr<JHybridBenchmarkObjectSwiftKotlinSpec> JHybridBenchmarkObjectSwiftKotlinSpecJavaPart::getJHybridBenchmarkObjectSwiftKotlinSpec() {
     auto hybridObject = JHybridObject::JavaPart::getJHybridObject();
     auto castHybridObject = std::dynamic_pointer_cast<JHybridBenchmarkObjectSwiftKotlinSpec>(hybridObject);
     if (castHybridObject == nullptr) [[unlikely]] {
@@ -55,7 +78,13 @@ namespace margelo::nitro::test {
     return makeCxxInstance(jThis);
   }
 
-  std::shared_ptr<JHybridObject> JHybridBenchmarkObjectSwiftKotlinSpec::CxxPart::createHybridObject(const jni::local_ref<JHybridObject::JavaPart>& javaPart) {
+  jni::alias_ref<jni::JClass> JHybridBenchmarkObjectSwiftKotlinSpec::CxxPart::getClass() {
+    static const auto __field = CxxPart::javaClassStatic()->getStaticField<jni::JClass>("implementationClass_cxx");
+    static const auto __class = jni::make_global(CxxPart::javaClassStatic()->getStaticFieldValue(__field));
+    return __class;
+  }
+
+  std::shared_ptr<JHybridObject> JHybridBenchmarkObjectSwiftKotlinSpec::CxxPart::createHybridObject(jni::alias_ref<JHybridObject::JavaPart> javaPart) {
     auto castJavaPart = jni::dynamic_ref_cast<JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart>(javaPart);
     if (castJavaPart == nullptr) [[unlikely]] {
       throw std::runtime_error("Failed to cast JHybridObject::JavaPart to JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart!");
@@ -70,139 +99,94 @@ namespace margelo::nitro::test {
   }
 
   // Properties
-  std::shared_ptr<HybridBenchmarkObjectSwiftKotlinSpec> JHybridBenchmarkObjectSwiftKotlinSpec::getThisObject() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart>()>("getThisObject");
-    auto __result = method(_javaPart);
-    return __result->getJHybridBenchmarkObjectSwiftKotlinSpec();
-  }
-  double JHybridBenchmarkObjectSwiftKotlinSpec::getNumberValue() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double()>("getNumberValue");
-    auto __result = method(_javaPart);
+  jdouble JHybridBenchmarkObjectSwiftKotlinSpec::getNumberValue() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble()>("getNumberValue");
+    auto __result = __method(_javaPart, CxxPart::getClass());
     return __result;
   }
-  void JHybridBenchmarkObjectSwiftKotlinSpec::setNumberValue(double numberValue) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void(double /* numberValue */)>("setNumberValue");
-    method(_javaPart, numberValue);
+  void JHybridBenchmarkObjectSwiftKotlinSpec::setNumberValue(jdouble numberValue) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jdouble /* numberValue */)>("setNumberValue");
+    __method(_javaPart, CxxPart::getClass(), numberValue);
+  }
+  jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpecJavaPart> JHybridBenchmarkObjectSwiftKotlinSpec::getThisObject() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpecJavaPart>()>("getThisObject");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
 
   // Methods
-  std::shared_ptr<HybridBenchmarkObjectSwiftKotlinSpec> JHybridBenchmarkObjectSwiftKotlinSpec::newBenchmarkObject() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpec::JavaPart>()>("newBenchmarkObject");
-    auto __result = method(_javaPart);
-    return __result->getJHybridBenchmarkObjectSwiftKotlinSpec();
-  }
   void JHybridBenchmarkObjectSwiftKotlinSpec::simpleFunc() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("simpleFunc");
-    method(_javaPart);
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("simpleFunc");
+    __method(_javaPart, CxxPart::getClass());
   }
-  double JHybridBenchmarkObjectSwiftKotlinSpec::addNumbers(double a, double b) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double(double /* a */, double /* b */)>("addNumbers");
-    auto __result = method(_javaPart, a, b);
+  jdouble JHybridBenchmarkObjectSwiftKotlinSpec::addNumbers(jdouble a, jdouble b) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jdouble /* a */, jdouble /* b */)>("addNumbers");
+    auto __result = __method(_javaPart, CxxPart::getClass(), a, b);
     return __result;
   }
-  std::string JHybridBenchmarkObjectSwiftKotlinSpec::addStrings(const std::string& a, const std::string& b) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>(jni::alias_ref<jni::JString> /* a */, jni::alias_ref<jni::JString> /* b */)>("addStrings");
-    auto __result = method(_javaPart, jni::make_jstring(a), jni::make_jstring(b));
-    return __result->toStdString();
-  }
-  std::vector<double> JHybridBenchmarkObjectSwiftKotlinSpec::bounceNumbers(const std::vector<double>& array) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JArrayDouble>(jni::alias_ref<jni::JArrayDouble> /* array */)>("bounceNumbers");
-    auto __result = method(_javaPart, [&]() {
-      size_t __size = array.size();
-      jni::local_ref<jni::JArrayDouble> __array = jni::JArrayDouble::newArray(__size);
-      __array->setRegion(0, __size, array.data());
-      return __array;
-    }());
-    return [&]() {
-      size_t __size = __result->size();
-      std::vector<double> __vector(__size);
-      __result->getRegion(0, __size, __vector.data());
-      return __vector;
-    }();
-  }
-  Car JHybridBenchmarkObjectSwiftKotlinSpec::bounceCar(const Car& car) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JCar>(jni::alias_ref<JCar> /* car */)>("bounceCar");
-    auto __result = method(_javaPart, JCar::fromCpp(car));
-    return __result->toCpp();
-  }
-  std::unordered_map<std::string, double> JHybridBenchmarkObjectSwiftKotlinSpec::bounceSimpleMap(const std::unordered_map<std::string, double>& map) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JMap<jni::JString, jni::JDouble>>(jni::alias_ref<jni::JMap<jni::JString, jni::JDouble>> /* map */)>("bounceSimpleMap");
-    auto __result = method(_javaPart, [&]() -> jni::local_ref<jni::JMap<jni::JString, jni::JDouble>> {
-      auto __map = jni::JHashMap<jni::JString, jni::JDouble>::create(map.size());
-      for (const auto& __entry : map) {
-        __map->put(jni::make_jstring(__entry.first), jni::JDouble::valueOf(__entry.second));
-      }
-      return __map;
-    }());
-    return [&]() {
-      std::unordered_map<std::string, double> __map;
-      __map.reserve(__result->size());
-      for (const auto& __entry : *__result) {
-        __map.emplace(__entry.first->toStdString(), __entry.second->value());
-      }
-      return __map;
-    }();
-  }
-  std::string JHybridBenchmarkObjectSwiftKotlinSpec::tryOptionalParams(double num, bool boo, const std::optional<std::string>& str) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<jni::JString>(double /* num */, jboolean /* boo */, jni::alias_ref<jni::JString> /* str */)>("tryOptionalParams");
-    auto __result = method(_javaPart, num, boo, str.has_value() ? jni::make_jstring(str.value()) : nullptr);
-    return __result->toStdString();
-  }
-  std::variant<double, std::string> JHybridBenchmarkObjectSwiftKotlinSpec::passVariant(const std::variant<bool, std::vector<double>, std::vector<std::string>, double, std::string>& either) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JVariant_Double_String>(jni::alias_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> /* either */)>("passVariant");
-    auto __result = method(_javaPart, JVariant_Boolean_DoubleArray_Array_String__Double_String::fromCpp(either));
-    return __result->toCpp();
-  }
-  std::shared_ptr<ArrayBuffer> JHybridBenchmarkObjectSwiftKotlinSpec::bounceArrayBuffer(const std::shared_ptr<ArrayBuffer>& buffer) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JArrayBuffer::javaobject>(jni::alias_ref<JArrayBuffer::javaobject> /* buffer */)>("bounceArrayBuffer");
-    auto __result = method(_javaPart, JArrayBuffer::wrap(buffer));
-    return __result->cthis()->getArrayBuffer();
-  }
-  std::shared_ptr<ArrayBuffer> JHybridBenchmarkObjectSwiftKotlinSpec::copyBuffer(const std::shared_ptr<ArrayBuffer>& buffer) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JArrayBuffer::javaobject>(jni::alias_ref<JArrayBuffer::javaobject> /* buffer */)>("copyBuffer");
-    auto __result = method(_javaPart, JArrayBuffer::wrap(buffer));
-    return __result->cthis()->getArrayBuffer();
-  }
-  double JHybridBenchmarkObjectSwiftKotlinSpec::callbackSync(const std::function<double()>& callback) {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<double(jni::alias_ref<JFunc_double::javaobject> /* callback */)>("callbackSync_cxx");
-    auto __result = method(_javaPart, JFunc_double_cxx::fromCpp(callback));
+  jni::local_ref<jni::JString> JHybridBenchmarkObjectSwiftKotlinSpec::addStrings(const jni::local_ref<jni::JString>& a, const jni::local_ref<jni::JString>& b) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<jni::JString> /* a */, jni::alias_ref<jni::JString> /* b */)>("addStrings");
+    auto __result = __method(_javaPart, CxxPart::getClass(), a, b);
     return __result;
   }
-  std::shared_ptr<Promise<double>> JHybridBenchmarkObjectSwiftKotlinSpec::promiseReturnsInstantly() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("promiseReturnsInstantly");
-    auto __result = method(_javaPart);
-    return [&]() {
-      auto __promise = Promise<double>::create();
-      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<jni::JDouble>(__boxedResult);
-        __promise->resolve(__result->value());
-      });
-      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
-        jni::JniException __jniError(__throwable);
-        __promise->reject(std::make_exception_ptr(__jniError));
-      });
-      return __promise;
-    }();
+  jni::local_ref<jni::JArrayDouble> JHybridBenchmarkObjectSwiftKotlinSpec::bounceNumbers(const jni::local_ref<jni::JArrayDouble>& array) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JArrayDouble>(jni::alias_ref<jni::JArrayDouble> /* array */)>("bounceNumbers");
+    auto __result = __method(_javaPart, CxxPart::getClass(), array);
+    return __result;
   }
-  std::shared_ptr<Promise<double>> JHybridBenchmarkObjectSwiftKotlinSpec::createPendingPromise() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<jni::local_ref<JPromise::javaobject>()>("createPendingPromise");
-    auto __result = method(_javaPart);
-    return [&]() {
-      auto __promise = Promise<double>::create();
-      __result->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-        auto __result = jni::static_ref_cast<jni::JDouble>(__boxedResult);
-        __promise->resolve(__result->value());
-      });
-      __result->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
-        jni::JniException __jniError(__throwable);
-        __promise->reject(std::make_exception_ptr(__jniError));
-      });
-      return __promise;
-    }();
+  jni::local_ref<JCar> JHybridBenchmarkObjectSwiftKotlinSpec::bounceCar(const jni::local_ref<JCar>& car) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JCar>(jni::alias_ref<JCar> /* car */)>("bounceCar");
+    auto __result = __method(_javaPart, CxxPart::getClass(), car);
+    return __result;
+  }
+  jni::local_ref<jni::JMap<jni::JString, jni::JDouble>> JHybridBenchmarkObjectSwiftKotlinSpec::bounceSimpleMap(const jni::local_ref<jni::JMap<jni::JString, jni::JDouble>>& map) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JMap<jni::JString, jni::JDouble>>(jni::alias_ref<jni::JMap<jni::JString, jni::JDouble>> /* map */)>("bounceSimpleMap");
+    auto __result = __method(_javaPart, CxxPart::getClass(), map);
+    return __result;
+  }
+  jni::local_ref<jni::JString> JHybridBenchmarkObjectSwiftKotlinSpec::tryOptionalParams(jdouble num, jboolean boo, const jni::local_ref<JOptional<jni::JString>>& str) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jdouble /* num */, jboolean /* boo */, jni::alias_ref<JOptional<jni::JString>> /* str */)>("tryOptionalParams");
+    auto __result = __method(_javaPart, CxxPart::getClass(), num, boo, str);
+    return __result;
+  }
+  jni::local_ref<JVariant_Double_String> JHybridBenchmarkObjectSwiftKotlinSpec::passVariant(const jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String>& either) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JVariant_Double_String>(jni::alias_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> /* either */)>("passVariant");
+    auto __result = __method(_javaPart, CxxPart::getClass(), either);
+    return __result;
+  }
+  jni::local_ref<JArrayBuffer::JavaPart> JHybridBenchmarkObjectSwiftKotlinSpec::bounceArrayBuffer(const jni::local_ref<JArrayBuffer::JavaPart>& buffer) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JArrayBuffer::JavaPart>(jni::alias_ref<JArrayBuffer::JavaPart> /* buffer */)>("bounceArrayBuffer");
+    auto __result = __method(_javaPart, CxxPart::getClass(), buffer);
+    return __result;
+  }
+  jni::local_ref<JArrayBuffer::JavaPart> JHybridBenchmarkObjectSwiftKotlinSpec::copyBuffer(const jni::local_ref<JArrayBuffer::JavaPart>& buffer) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JArrayBuffer::JavaPart>(jni::alias_ref<JArrayBuffer::JavaPart> /* buffer */)>("copyBuffer");
+    auto __result = __method(_javaPart, CxxPart::getClass(), buffer);
+    return __result;
+  }
+  jdouble JHybridBenchmarkObjectSwiftKotlinSpec::callbackSync(const jni::local_ref<JCallback<margelo::nitro::test::JCallback_double::JavaPart>>& callback) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jdouble(jni::alias_ref<JCallback<margelo::nitro::test::JCallback_double::JavaPart>> /* callback */)>("callbackSync");
+    auto __result = __method(_javaPart, CxxPart::getClass(), callback);
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JDouble>>> JHybridBenchmarkObjectSwiftKotlinSpec::promiseReturnsInstantly() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JDouble>>>()>("promiseReturnsInstantly");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
+  }
+  jni::local_ref<JTypedPromise<jni::local_ref<jni::JDouble>>> JHybridBenchmarkObjectSwiftKotlinSpec::createPendingPromise() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JTypedPromise<jni::local_ref<jni::JDouble>>>()>("createPendingPromise");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
   void JHybridBenchmarkObjectSwiftKotlinSpec::resolvePendingPromiseOnWorker() {
-    static const auto method = _javaPart->javaClassStatic()->getMethod<void()>("resolvePendingPromiseOnWorker");
-    method(_javaPart);
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void()>("resolvePendingPromiseOnWorker");
+    __method(_javaPart, CxxPart::getClass());
+  }
+  jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpecJavaPart> JHybridBenchmarkObjectSwiftKotlinSpec::newBenchmarkObject() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHybridBenchmarkObjectSwiftKotlinSpecJavaPart>()>("newBenchmarkObject");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
 
 } // namespace margelo::nitro::test

@@ -1,21 +1,21 @@
-import type {
-  HybridView,
-  HybridViewMethods,
-  HybridViewProps,
-} from 'react-native-nitro-modules'
+import { Android, Apple, type HybridView } from 'react-native-nitro-modules'
 
-export interface RecyclableTestViewProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridRecyclableTestView' },
+})
+@Android({
+  language: 'kotlin',
+  implementation: { className: 'HybridRecyclableTestView' },
+})
+export declare class RecyclableTestView extends HybridView {
   isBlue: boolean
   nativeDefaultValue?: number
-}
-export interface RecyclableTestViewMethods extends HybridViewMethods {
+
   getInvalidLifecycleOrderCount(): number
   getOnDropViewCount(): number
   getPrepareForRecycleCount(): number
   getNativeDefaultValueSetterCallCount(): number
 }
 
-export type RecyclableTestView = HybridView<
-  RecyclableTestViewProps,
-  RecyclableTestViewMethods
->
+export * from '#nitro/RecyclableTestView'

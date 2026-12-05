@@ -1,6 +1,7 @@
 import { ArrayType } from './types/ArrayType.js'
-import { FunctionType } from './types/FunctionType.js'
+import { CallbackType } from './types/CallbackType.js'
 import { getTypeAs } from './types/getTypeAs.js'
+import { NamedWrappingType } from './types/NamedWrappingType.js'
 import { OptionalType } from './types/OptionalType.js'
 import { PromiseType } from './types/PromiseType.js'
 import { RecordType } from './types/RecordType.js'
@@ -10,18 +11,15 @@ import type { Type } from './types/Type.js'
 import { VariantType } from './types/VariantType.js'
 
 export function getReferencedTypes(type: Type): Type[] {
+  if (type instanceof NamedWrappingType) return getReferencedTypes(type.type)
   switch (type.kind) {
     case 'array':
       const array = getTypeAs(type, ArrayType)
       return [type, ...getReferencedTypes(array.itemType)]
 
-    case 'function':
-      const func = getTypeAs(type, FunctionType)
-      return [
-        type,
-        ...getReferencedTypes(func.returnType),
-        ...func.parameters.flatMap((t) => getReferencedTypes(t)),
-      ]
+    case 'callback':
+      const callback = getTypeAs(type, CallbackType)
+      return [type, ...getReferencedTypes(callback.returnType), ...callback.parameters.flatMap((t) => getReferencedTypes(t))]
 
     case 'optional':
       const optional = getTypeAs(type, OptionalType)
@@ -33,11 +31,7 @@ export function getReferencedTypes(type: Type): Type[] {
 
     case 'record':
       const record = getTypeAs(type, RecordType)
-      return [
-        type,
-        ...getReferencedTypes(record.keyType),
-        ...getReferencedTypes(record.valueType),
-      ]
+      return [type, ...getReferencedTypes(record.keyType), ...getReferencedTypes(record.valueType)]
 
     case 'struct':
       const struct = getTypeAs(type, StructType)

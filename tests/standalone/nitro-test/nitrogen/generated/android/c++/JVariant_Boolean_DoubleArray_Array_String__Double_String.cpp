@@ -5,48 +5,70 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_Boolean_DoubleArray_Array_String__Double_String.hpp"
+#include <NitroTest/private/JVariant_Boolean_DoubleArray_Array_String__Double_String.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroModules/JNIConverter+Array.hpp>
+#include <NitroModules/JSIConverter+JPrimitiveArray.hpp>
+#include <NitroModules/JNIConverter+String.hpp>
+#include <NitroModules/JSIConverter+JString.hpp>
+#include <NitroModules/JSIConverter+JArrayClass.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_Boolean_DoubleArray_Array_String__Double_String to std::variant<bool, std::vector<double>, std::vector<std::string>, double, std::string>
-   */
-  std::variant<bool, std::vector<double>, std::vector<std::string>, double, std::string> JVariant_Boolean_DoubleArray_Array_String__Double_String::toCpp() const {
-    if (isInstanceOf(JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::First::javaClassStatic())) {
-      // It's a `bool`
-      auto jniValue = static_cast<const JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::First*>(this)->getValue();
-      return static_cast<bool>(jniValue);
-    } else if (isInstanceOf(JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Second::javaClassStatic())) {
-      // It's a `std::vector<double>`
-      auto jniValue = static_cast<const JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Second*>(this)->getValue();
-      return [&]() {
-        size_t __size = jniValue->size();
-        std::vector<double> __vector(__size);
-        jniValue->getRegion(0, __size, __vector.data());
-        return __vector;
-      }();
-    } else if (isInstanceOf(JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Third::javaClassStatic())) {
-      // It's a `std::vector<std::string>`
-      auto jniValue = static_cast<const JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Third*>(this)->getValue();
-      return [&](auto&& __input) {
-        size_t __size = __input->size();
-        std::vector<std::string> __vector;
-        __vector.reserve(__size);
-        for (size_t __i = 0; __i < __size; __i++) {
-          auto __element = __input->getElement(__i);
-          __vector.push_back(__element->toStdString());
-        }
-        return __vector;
-      }(jniValue);
-    } else if (isInstanceOf(JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fourth::javaClassStatic())) {
-      // It's a `double`
-      auto jniValue = static_cast<const JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fourth*>(this)->getValue();
-      return jniValue;
-    } else if (isInstanceOf(JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fifth::javaClassStatic())) {
-      // It's a `std::string`
-      auto jniValue = static_cast<const JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fifth*>(this)->getValue();
-      return jniValue->toStdString();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_Boolean_DoubleArray_Array_String__Double_String::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::First::create(jboolean value) {
+    static const auto method = JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String>(jboolean)>("createFirst");
+    return method(JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::First::Value JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<jboolean>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Second::create(jni::alias_ref<jni::JArrayDouble> value) {
+    static const auto method = JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String>(jni::alias_ref<jni::JArrayDouble>)>("createSecond");
+    return method(JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Second::Value JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JArrayDouble>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Third::create(jni::alias_ref<jni::JArrayClass<jni::JString>> value) {
+    static const auto method = JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String>(jni::alias_ref<jni::JArrayClass<jni::JString>>)>("createThird");
+    return method(JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Third::Value JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Third::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JArrayClass<jni::JString>>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fourth::create(jdouble value) {
+    static const auto method = JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String>(jdouble)>("createFourth");
+    return method(JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fourth::Value JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fourth::getValue() const {
+    static const auto field = javaClassStatic()->getField<jdouble>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String> JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fifth::create(jni::alias_ref<jni::JString> value) {
+    static const auto method = JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_DoubleArray_Array_String__Double_String>(jni::alias_ref<jni::JString>)>("createFifth");
+    return method(JVariant_Boolean_DoubleArray_Array_String__Double_String::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fifth::Value JVariant_Boolean_DoubleArray_Array_String__Double_String_impl::Fifth::getValue() const {
+    static const auto field = javaClassStatic()->getField<jni::JString>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

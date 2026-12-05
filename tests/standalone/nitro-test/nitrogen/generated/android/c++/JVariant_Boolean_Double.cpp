@@ -5,22 +5,35 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JVariant_Boolean_Double.hpp"
+#include <NitroTest/private/JVariant_Boolean_Double.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JVariant_Boolean_Double to std::variant<bool, double>
-   */
-  std::variant<bool, double> JVariant_Boolean_Double::toCpp() const {
-    if (isInstanceOf(JVariant_Boolean_Double_impl::First::javaClassStatic())) {
-      // It's a `bool`
-      auto jniValue = static_cast<const JVariant_Boolean_Double_impl::First*>(this)->getValue();
-      return static_cast<bool>(jniValue);
-    } else if (isInstanceOf(JVariant_Boolean_Double_impl::Second::javaClassStatic())) {
-      // It's a `double`
-      auto jniValue = static_cast<const JVariant_Boolean_Double_impl::Second*>(this)->getValue();
-      return jniValue;
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JVariant_Boolean_Double::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JVariant_Boolean_Double> JVariant_Boolean_Double_impl::First::create(jboolean value) {
+    static const auto method = JVariant_Boolean_Double::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_Double>(jboolean)>("createFirst");
+    return method(JVariant_Boolean_Double::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_Double_impl::First::Value JVariant_Boolean_Double_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<jboolean>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JVariant_Boolean_Double> JVariant_Boolean_Double_impl::Second::create(jdouble value) {
+    static const auto method = JVariant_Boolean_Double::javaClassStatic()->getStaticMethod<jni::local_ref<JVariant_Boolean_Double>(jdouble)>("createSecond");
+    return method(JVariant_Boolean_Double::javaClassStatic(), value);
+  }
+
+  JVariant_Boolean_Double_impl::Second::Value JVariant_Boolean_Double_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<jdouble>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

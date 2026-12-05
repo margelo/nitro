@@ -11,6 +11,8 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
+import com.margelo.nitro.test.HybridPlatformObject
 import com.margelo.nitro.core.HybridObject
 
 /**
@@ -26,12 +28,28 @@ import com.margelo.nitro.core.HybridObject
 )
 abstract class HybridPlatformObjectSpec: HybridObject() {
   // Properties
-  
+
 
   // Methods
   @DoNotStrip
   @Keep
   abstract fun getOSVersion(): String
+
+  @DoNotStrip
+  @Keep
+  abstract fun createBase(): HybridBaseSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun createChild(): HybridChildSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun createAlternativeBase(): HybridBaseSpec
+
+  @DoNotStrip
+  @Keep
+  abstract fun createInternalObject(): com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
 
   // Default implementation of `HybridObject.toString()`
   override fun toString(): String {
@@ -45,12 +63,39 @@ abstract class HybridPlatformObjectSpec: HybridObject() {
     // C++ JHybridPlatformObjectSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridPlatformObjectSpec> = HybridPlatformObject::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+    /** Creates an instance for JavaScript's `new PlatformObject(...)`. */
+    fun constructor(): HybridPlatformObject
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridPlatformObjectSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridPlatformObject
+
+    // Constructor
+    @JvmStatic
+    @DoNotStrip
+    @Keep
+    private fun constructor_cxx(): HybridPlatformObjectSpec {
+      return HybridPlatformObject.constructor()
+    }
   }
 }

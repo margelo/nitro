@@ -6,9 +6,11 @@ plugins {
 def nativeRoot = file('../../../../packages/nitro-core/native')
 def prefabHeaders = layout.buildDirectory.dir('generated/prefab-headers')
 def prepareHeaders = tasks.register('prepareHeaders', Sync) {
-  from(new File(nativeRoot, 'cpp')) { include '**/*.hpp' }
-  from(new File(nativeRoot, 'android/src/main/cpp')) { include '**/*.hpp' }
-  eachFile { path = "NitroModules/${name}" }
+  from(new File(nativeRoot, 'cpp/include')) { include '**/*.hpp' }
+  from(new File(nativeRoot, 'android/src/main/cpp')) {
+    include '**/*.hpp'
+    eachFile { path = "NitroModules/${name}" }
+  }
   includeEmptyDirs = false
   duplicatesStrategy = DuplicatesStrategy.FAIL
   into prefabHeaders
@@ -20,6 +22,7 @@ android {
   ndkVersion providers.gradleProperty('nitroTestNdkVersion').get()
 
   defaultConfig {
+    consumerProguardFiles new File(nativeRoot, 'android/src/main/consumer-rules.pro')
     minSdk providers.gradleProperty('nitroTestMinSdk').get().toInteger()
     ndk { abiFilters providers.gradleProperty('nitroTestAbi').get() }
     externalNativeBuild {
@@ -62,6 +65,7 @@ dependencies {
   api 'androidx.annotation:annotation:1.8.1'
   implementation 'com.facebook.soloader:nativeloader:0.12.1'
   api 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0'
+  compileOnly 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.1'
 }
 
 tasks.configureEach {

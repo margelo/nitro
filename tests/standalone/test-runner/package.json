@@ -7,13 +7,15 @@
     "typecheck": "tsc --noEmit",
     "bundle": "bun scripts/bundle.ts",
     "test:helpers": "bun test scripts/*.test.ts",
-    "prepare-tests": "bun --cwd ../nitro-test specs && bun run typecheck && bun run test:helpers && bun run bundle",
+    "prepare-tests": "bun --filter nitro-test specs && bun run typecheck && bun run bundle",
+    "build:ios": "bun ios/build.mjs",
     "test:ios": "bun ios/run.mjs",
     "test:android": "cd android && ./gradlew :connectedDebugAndroidTest"
   },
   "devDependencies": {
     "@types/chai": "5.2.3",
     "chai": "5.3.3",
+    "fast-xml-parser": "5.11.2",
     "nitro-core": "workspace:*",
     "nitro-test": "workspace:*",
     "nitro-test-external": "workspace:*"

@@ -1,109 +1,51 @@
 ---
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+import Tabs from '@theme/Tabs'; import TabItem from '@theme/TabItem';
 
 # Custom Types (manually written `T`)
 
-The `JSIConverter<T>` is Nitro's implementation for converting JS values to native values, and back.
-It's implemented as a C++ template, which allows it to be extended with any custom type.
+The `JSIConverter<T>` is Nitro's implementation for converting JS values to native values, and back. It's implemented as a C++ template,
+which allows it to be extended with any custom type.
 
-For example, if you want to use `float` directly you can tell Nitro how to convert a `jsi::Value` to `float` by implementing `margelo::nitro::JSIConverter<float>`:
+For example, wrap a numeric temperature in a C++ struct:
 
-```cpp title="JSIConverter+Float.hpp"
+```cpp title="Temperature.hpp"
 #pragma once
-// ...
+#include <NitroModules/JSIConverter.hpp>
+
+namespace margelo::nitro::weather {
+  struct Temperature {
+    double celsius;
+  };
+}
+
 namespace margelo::nitro {
   template <>
-  struct JSIConverter<float> final {
-    static inline float fromJSI(jsi::Runtime&, const jsi::Value& arg) {
-      return static_cast<float>(arg.asNumber());
+  struct JSIConverter<weather::Temperature> {
+    static weather::Temperature fromJSI(jsi::Runtime& runtime,
+                                        const jsi::Value& value) {
+      return {.celsius = JSIConverter<double>::fromJSI(runtime, value)};
     }
-    static inline jsi::Value toJSI(jsi::Runtime&, float arg) {
-      return jsi::Value(arg);
+
+    static jsi::Value toJSI(jsi::Runtime& runtime, weather::Temperature value) {
+      return JSIConverter<double>::toJSI(runtime, value.celsius);
     }
-    static inline bool canConvert(jsi::Runtime&, const jsi::Value& value) {
-      return value.isNumber();
+
+    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+      return JSIConverter<double>::canConvert(runtime, value);
     }
   };
 }
 ```
-:::tip
-Make sure you overload `JSIConverter<...>` within the `margelo::nitro` namespace!
-:::
 
-Then just use it in your methods:
-
-<Tabs groupId="nitrogen-or-not">
-  <TabItem value="nitrogen" label="With Nitrogen ✨" default>
-
-    <div className="side-by-side-container">
-    <div className="side-by-side-block">
-
-    ```ts title="Math.nitro.ts"
-    type Float = CustomType<
-      number,
-      'float',
-      { include: 'JSIConverter+Float.hpp' }
-    >
-    interface Math
-      extends HybridObject<{ ios: 'c++' }> {
-      add(a: Float, b: Float): Float
-    }
-    ```
-
-    </div>
-    <div className="side-by-side-block">
-
-    ```cpp title="HybridMath.hpp"
-    class HybridMath: public HybridMathSpec {
-    public:
-      float add(float a, float b) override {
-        return a + b;
-      }
-    };
-    ```
-
-    </div>
-    </div>
-
-    :::info
-    Make sure the `JSIConverter+Float.hpp` header you wrote is included in your project's user-search-path so it can be included.
-    :::
-
-  </TabItem>
-  <TabItem value="manually" label="Manually">
-
-    ```cpp title="HybridMath.hpp"
-    #pragma once
-    #include "JSIConverter+Float.hpp"
-    // ...
-    class HybridMath : public HybridObject {
-    public:
-      float add(float a, float b) {
-        return a + b;
-      }
-
-      void loadHybridMethods() {
-        HybridObject::loadHybridMethods();
-        registerHybrids(this, [](Prototype& prototype) {
-          prototype.registerHybridMethod("add", &HybridMath::add);
-        });
-      }
-    }
-    ```
-
-    :::info
-    Make sure the compiler knows about `JSIConverter<float>` at the time when `HybridMath` is declared, so import your `JSIConverter+Float.hpp` in your Hybrid Object's header file as well!
-    :::
-
-  </TabItem>
-</Tabs>
+The specialization belongs in `margelo::nitro`, even if the type itself belongs to another namespace. Make the header visible to the
+compiler wherever methods using this type are registered.
 
 ## Foreign types (e.g. `react::ShadowNodeWrapper`)
 
-Since you have full control over the conversion part, you can even safely use foreign types like React Native's core types. For example, let's use `react::ShadowNodeWrapper`, which is stored as a `jsi::NativeState` on a `jsi::Object`:
+Since you have full control over the conversion part, you can even safely use foreign types like React Native's core types. For example,
+let's use `react::ShadowNodeWrapper`, which is stored as a `jsi::NativeState` on a `jsi::Object`:
 
 ```cpp title="JSIConverter+ShadowNode.hpp"
 #pragma once
@@ -147,10 +89,13 @@ Then just use the type in your methods:
       'std::shared_ptr<react::ShadowNodeWrapper>',
       { include: 'JSIConverter+ShadowNode.hpp' }
     >
-    interface MyHybrid
-      extends HybridObject<{ ios: 'c++' }> {
+
+    @Apple(...)
+    export declare class MyHybrid
+      extends HybridObject {
       doSomething(view: ShadowNode): void
     }
+    export * from '#nitro/MyHybrid'
     ```
 
     </div>
@@ -169,7 +114,9 @@ Then just use the type in your methods:
     </div>
 
     :::info
+
     Make sure the `JSIConverter+ShadowNode.hpp` header is included in your project's user-search-path so it can be included.
+
     :::
 
   </TabItem>
@@ -196,13 +143,17 @@ Then just use the type in your methods:
     ```
 
     :::info
+
     Make sure the compiler knows about `JSIConverter<ShadowNode>` at the time when `MyHybrid` is declared, so import your `JSIConverter+ShadowNode.hpp` in your Hybrid Object's header file as well!
+
     :::
 
   </TabItem>
+
 </Tabs>
 
-And lastly you'd pass the JS value that maps to this native type - in our case, `react::ShadowNodeWrapper` is stored on a View ref's `state` property:
+And lastly you'd pass the JS value that maps to this native type - in our case, `react::ShadowNodeWrapper` is stored on a View ref's `state`
+property:
 
 ```tsx
 function App() {

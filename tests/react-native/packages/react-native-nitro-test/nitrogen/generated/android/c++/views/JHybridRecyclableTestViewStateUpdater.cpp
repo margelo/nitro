@@ -5,14 +5,16 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JHybridRecyclableTestViewStateUpdater.hpp"
-#include "views/HybridRecyclableTestViewComponent.hpp"
+#include <NitroTest/private/views/JHybridRecyclableTestViewStateUpdater.hpp>
+#include <NitroTest/private/views/HybridRecyclableTestViewComponent.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <react/fabric/StateWrapperImpl.h>
+#include <stdexcept>
 
 namespace margelo::nitro::test::views {
 
-using namespace facebook;
+namespace jni = facebook::jni;
+namespace react = facebook::react;
 using ConcreteStateData = react::ConcreteState<HybridRecyclableTestViewState>;
 
 std::shared_ptr<const HybridRecyclableTestViewProps> JHybridRecyclableTestViewStateUpdater::getPropsFromStateWrapper(
@@ -45,34 +47,45 @@ void JHybridRecyclableTestViewStateUpdater::updateViewProps(jni::alias_ref<jni::
                                            jni::alias_ref<JHybridRecyclableTestViewSpec::JavaPart> javaView,
                                            jni::alias_ref<JStateWrapper::javaobject> newState,
                                            jni::alias_ref<JStateWrapper::javaobject> oldState) {
-  std::shared_ptr<JHybridRecyclableTestViewSpec> hybridView = javaView->getJHybridRecyclableTestViewSpec();
   std::shared_ptr<const HybridRecyclableTestViewProps> newProps = getPropsFromStateWrapper(newState);
   std::shared_ptr<const HybridRecyclableTestViewProps> oldProps = getPropsFromStateWrapper(oldState);
   if (newProps == nullptr) [[unlikely]] {
     throw std::runtime_error("Current StateWrapper doesn't contain any props!");
   }
 
-  // Update only props that differ from the previous State snapshot.
-  if (oldProps == nullptr
-        ? newProps->isBlue.isProvided()
-        : !newProps->isBlue.hasSameValue(oldProps->isBlue)) {
-    hybridView->setIsBlue(newProps->isBlue.get());
-  }
-  if (oldProps == nullptr
-        ? newProps->nativeDefaultValue.isProvided()
-        : !newProps->nativeDefaultValue.hasSameValue(oldProps->nativeDefaultValue)) {
-    hybridView->setNativeDefaultValue(newProps->nativeDefaultValue.get());
-  }
+  const bool hasTransactionPropChanges = oldProps == nullptr
+      ? newProps->hasAnyProvidedProps()
+      : !newProps->hasSameProps(*oldProps);
+  if (hasTransactionPropChanges) {
+    static const auto beforeUpdate = JHybridRecyclableTestViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("beforeUpdate");
+    static const auto afterUpdate = JHybridRecyclableTestViewSpec::JavaPart::javaClassStatic()->getMethod<void()>("afterUpdate");
+    beforeUpdate(javaView);
 
-  // Update hybridRef if it changed
-  if (oldProps == nullptr
-        ? newProps->hybridRef.isProvided()
-        : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
-    // hybridRef changed - call it with new this
-    const auto& maybeFunc = newProps->hybridRef.get();
-    if (maybeFunc.has_value()) {
-      maybeFunc.value()(hybridView);
+    // Update only props that differ from the previous State snapshot.
+    if (oldProps == nullptr
+          ? newProps->isBlue.isProvided()
+          : !newProps->isBlue.hasSameValue(oldProps->isBlue)) {
+      static const auto __setter = JHybridRecyclableTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jboolean)>("setBlue");
+      __setter(javaView, JHybridRecyclableTestViewSpec::CxxPart::getClass(), newProps->isBlue.get());
     }
+    if (oldProps == nullptr
+          ? newProps->nativeDefaultValue.isProvided()
+          : !newProps->nativeDefaultValue.hasSameValue(oldProps->nativeDefaultValue)) {
+      static const auto __setter = JHybridRecyclableTestViewSpec::CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JDouble>>)>("setNativeDefaultValue");
+      __setter(javaView, JHybridRecyclableTestViewSpec::CxxPart::getClass(), newProps->nativeDefaultValue.get().get());
+    }
+
+    if (oldProps == nullptr
+          ? newProps->hybridRef.isProvided()
+          : !newProps->hybridRef.hasSameValue(oldProps->hybridRef)) {
+      const auto& maybeFunc = newProps->hybridRef.get();
+      if (maybeFunc.has_value()) {
+        auto hybridView = javaView->getJHybridRecyclableTestViewSpec();
+        maybeFunc.value().callAndForget(hybridView);
+      }
+    }
+
+    afterUpdate(javaView);
   }
 }
 

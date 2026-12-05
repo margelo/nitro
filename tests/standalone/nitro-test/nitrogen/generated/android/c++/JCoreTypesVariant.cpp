@@ -5,57 +5,77 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
-#include "JCoreTypesVariant.hpp"
+#include <NitroTest/private/JCoreTypesVariant.hpp>
+#include <NitroModules/ArrayBuffer.hpp>
+#include <NitroModules/JNIConverter+ArrayBuffer.hpp>
+#include <NitroModules/JSIConverter+JArrayBuffer.hpp>
+#include <NitroTest/private/JCallback_void_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroModules/JNIConverter+Primitives.hpp>
+#include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroTest/private/JWrappedJsStruct.hpp>
+#include <NitroModules/JNIConverter+Promise.hpp>
+#include <NitroModules/JSIConverter+JTypedPromise.hpp>
+#include <NitroModules/AnyJSON.hpp>
+#include <NitroModules/JAnyJSON.hpp>
+#include <NitroModules/JNIConverter+AnyJSON.hpp>
+#include <NitroModules/JSIConverter+JAnyJSON.hpp>
 
 namespace margelo::nitro::test {
-  /**
-   * Converts JCoreTypesVariant to std::variant<std::shared_ptr<ArrayBuffer>, std::function<void(double value)>, WrappedJsStruct, std::shared_ptr<Promise<double>>, std::chrono::system_clock::time_point, std::shared_ptr<AnyMap>>
-   */
-  std::variant<std::shared_ptr<ArrayBuffer>, std::function<void(double /* value */)>, WrappedJsStruct, std::shared_ptr<Promise<double>>, std::chrono::system_clock::time_point, std::shared_ptr<AnyMap>> JCoreTypesVariant::toCpp() const {
-    if (isInstanceOf(JCoreTypesVariant_impl::First::javaClassStatic())) {
-      // It's a `std::shared_ptr<ArrayBuffer>`
-      auto jniValue = static_cast<const JCoreTypesVariant_impl::First*>(this)->getValue();
-      return jniValue->cthis()->getArrayBuffer();
-    } else if (isInstanceOf(JCoreTypesVariant_impl::Second::javaClassStatic())) {
-      // It's a `std::function<void(double /* value */)>`
-      auto jniValue = static_cast<const JCoreTypesVariant_impl::Second*>(this)->getValue();
-      return [&]() -> std::function<void(double /* value */)> {
-        if (jniValue->isInstanceOf(JFunc_void_double_cxx::javaClassStatic())) [[likely]] {
-          auto downcast = jni::static_ref_cast<JFunc_void_double_cxx::javaobject>(jniValue);
-          return downcast->cthis()->getFunction();
-        } else {
-          auto jniValueRef = jni::make_global(jniValue);
-          return JNICallable<JFunc_void_double, void(double)>(std::move(jniValueRef));
-        }
-      }();
-    } else if (isInstanceOf(JCoreTypesVariant_impl::Third::javaClassStatic())) {
-      // It's a `WrappedJsStruct`
-      auto jniValue = static_cast<const JCoreTypesVariant_impl::Third*>(this)->getValue();
-      return jniValue->toCpp();
-    } else if (isInstanceOf(JCoreTypesVariant_impl::Fourth::javaClassStatic())) {
-      // It's a `std::shared_ptr<Promise<double>>`
-      auto jniValue = static_cast<const JCoreTypesVariant_impl::Fourth*>(this)->getValue();
-      return [&]() {
-        auto __promise = Promise<double>::create();
-        jniValue->cthis()->addOnResolvedListener([=](const jni::alias_ref<jni::JObject>& __boxedResult) {
-          auto __result = jni::static_ref_cast<jni::JDouble>(__boxedResult);
-          __promise->resolve(__result->value());
-        });
-        jniValue->cthis()->addOnRejectedListener([=](const jni::alias_ref<jni::JThrowable>& __throwable) {
-          jni::JniException __jniError(__throwable);
-          __promise->reject(std::make_exception_ptr(__jniError));
-        });
-        return __promise;
-      }();
-    } else if (isInstanceOf(JCoreTypesVariant_impl::Fifth::javaClassStatic())) {
-      // It's a `std::chrono::system_clock::time_point`
-      auto jniValue = static_cast<const JCoreTypesVariant_impl::Fifth*>(this)->getValue();
-      return jniValue->toChrono();
-    } else if (isInstanceOf(JCoreTypesVariant_impl::Sixth::javaClassStatic())) {
-      // It's a `std::shared_ptr<AnyMap>`
-      auto jniValue = static_cast<const JCoreTypesVariant_impl::Sixth*>(this)->getValue();
-      return jniValue->cthis()->getMap();
-    }
-    throw std::invalid_argument("Variant is unknown Kotlin instance!");
+
+  size_t JCoreTypesVariant::getIndex() const {
+    static const auto field = javaClassStatic()->getField<jint>("index");
+    return static_cast<size_t>(getFieldValue(field));
   }
+
+  jni::local_ref<JCoreTypesVariant> JCoreTypesVariant_impl::First::create(jni::alias_ref<JArrayBuffer::JavaPart> value) {
+    static const auto method = JCoreTypesVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JCoreTypesVariant>(jni::alias_ref<JArrayBuffer::JavaPart>)>("createFirst");
+    return method(JCoreTypesVariant::javaClassStatic(), value);
+  }
+
+  JCoreTypesVariant_impl::First::Value JCoreTypesVariant_impl::First::getValue() const {
+    static const auto field = javaClassStatic()->getField<JArrayBuffer::JavaPart>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JCoreTypesVariant> JCoreTypesVariant_impl::Second::create(jni::alias_ref<JCallback<margelo::nitro::test::JCallback_void_double::JavaPart>> value) {
+    static const auto method = JCoreTypesVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JCoreTypesVariant>(jni::alias_ref<JCallback<margelo::nitro::test::JCallback_void_double::JavaPart>>)>("createSecond");
+    return method(JCoreTypesVariant::javaClassStatic(), value);
+  }
+
+  JCoreTypesVariant_impl::Second::Value JCoreTypesVariant_impl::Second::getValue() const {
+    static const auto field = javaClassStatic()->getField<JCallback<margelo::nitro::test::JCallback_void_double::JavaPart>>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JCoreTypesVariant> JCoreTypesVariant_impl::Third::create(jni::alias_ref<JWrappedJsStruct> value) {
+    static const auto method = JCoreTypesVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JCoreTypesVariant>(jni::alias_ref<JWrappedJsStruct>)>("createThird");
+    return method(JCoreTypesVariant::javaClassStatic(), value);
+  }
+
+  JCoreTypesVariant_impl::Third::Value JCoreTypesVariant_impl::Third::getValue() const {
+    static const auto field = javaClassStatic()->getField<JWrappedJsStruct>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JCoreTypesVariant> JCoreTypesVariant_impl::Fourth::create(jni::alias_ref<JTypedPromise<jni::local_ref<jni::JDouble>>> value) {
+    static const auto method = JCoreTypesVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JCoreTypesVariant>(jni::alias_ref<JTypedPromise<jni::local_ref<jni::JDouble>>>)>("createFourth");
+    return method(JCoreTypesVariant::javaClassStatic(), value);
+  }
+
+  JCoreTypesVariant_impl::Fourth::Value JCoreTypesVariant_impl::Fourth::getValue() const {
+    static const auto field = javaClassStatic()->getField<JTypedPromise<jni::local_ref<jni::JDouble>>>("value");
+    return getFieldValue(field);
+  }
+
+  jni::local_ref<JCoreTypesVariant> JCoreTypesVariant_impl::Fifth::create(jni::alias_ref<JAnyJSON> value) {
+    static const auto method = JCoreTypesVariant::javaClassStatic()->getStaticMethod<jni::local_ref<JCoreTypesVariant>(jni::alias_ref<JAnyJSON>)>("createFifth");
+    return method(JCoreTypesVariant::javaClassStatic(), value);
+  }
+
+  JCoreTypesVariant_impl::Fifth::Value JCoreTypesVariant_impl::Fifth::getValue() const {
+    static const auto field = javaClassStatic()->getField<JAnyJSON>("value");
+    return getFieldValue(field);
+  }
+
 } // namespace margelo::nitro::test

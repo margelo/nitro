@@ -11,6 +11,8 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Callback
+import com.margelo.nitro.test.HybridTestView
 import com.margelo.nitro.core.HybridObject
 import com.margelo.nitro.views.HybridView
 
@@ -32,39 +34,31 @@ abstract class HybridTestViewSpec: HybridView() {
   @set:DoNotStrip
   @set:Keep
   abstract var isBlue: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var hasBeenCalled: Boolean
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var int64Value: Long
-  
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
   @set:Keep
   abstract var colorScheme: ColorScheme
-  
-  abstract var someCallback: () -> Unit
-  
-  private var someCallback_cxx: Func_void
-    @Keep
-    @DoNotStrip
-    get() {
-      return Func_void_java(someCallback)
-    }
-    @Keep
-    @DoNotStrip
-    set(value) {
-      someCallback = value
-    }
-  
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
+  abstract var someCallback: Callback<() -> Unit>
+
   @get:DoNotStrip
   @get:Keep
   @set:DoNotStrip
@@ -75,19 +69,19 @@ abstract class HybridTestViewSpec: HybridView() {
   @DoNotStrip
   @Keep
   abstract fun getIsViewBlue(view: HybridTestViewSpec): Boolean
-  
+
   @DoNotStrip
   @Keep
   abstract fun getOnDropViewCount(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun getIsBlueSetterCallCount(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun getNativeDefaultValueSetterCallCount(): Double
-  
+
   @DoNotStrip
   @Keep
   abstract fun someMethod(): Unit
@@ -104,12 +98,30 @@ abstract class HybridTestViewSpec: HybridView() {
     // C++ JHybridTestViewSpec::CxxPart::initHybrid(...)
     @FastNative
     external override fun initHybrid(): HybridData
+
+    companion object {
+      @DoNotStrip
+      @Keep
+      @JvmField
+      val implementationClass_cxx: Class<out HybridTestViewSpec> = HybridTestView::class.java
+    }
   }
   override fun createCxxPart(): CxxPart {
     return CxxPart(this)
   }
 
-  companion object {
+  interface Companion {
+    // Static Properties
+
+
+    // Static Methods
+
+  }
+
+  protected companion object Bridge {
     protected const val TAG = "HybridTestViewSpec"
+
+    private val implementationCompanion: Companion
+      get() = HybridTestView
   }
 }

@@ -1,0 +1,19 @@
+{
+  "version": 2,
+  "classes": {
+    "TestView": {
+      "android": {
+        "implementation": {
+          "className": "HybridTestView"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTestView"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

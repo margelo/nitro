@@ -1,37 +1,46 @@
 ---
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+import Tabs from '@theme/Tabs'; import TabItem from '@theme/TabItem';
 
 # View Components
 
 Nitro provides first-class support for creating React Native Views.
 
-Such views can be rendered within React Native apps using [Fabric](https://reactnative.dev/architecture/fabric-renderer), and are backed by a C++ ShadowNode.
-The key difference to a Fabric view is that it uses Nitro for prop parsing, which is more lightweight, performant and flexible.
+Such views can be rendered within React Native apps using [Fabric](https://reactnative.dev/architecture/fabric-renderer), and are backed by
+a C++ ShadowNode. The key difference to a Fabric view is that it uses Nitro for prop parsing, which is more lightweight, performant and
+flexible.
 
 :::note
-Nitro Views require **react-native 0.78.0** or higher, and require the new architecture.
+
+Nitro Views require React Native 0.88 or newer with the New Architecture.
+
 :::
 
 ## Create a Nitro View
 
 ### 1. Declaration
 
-To create a new Nitro View, declare its props and methods in a `*.nitro.ts` file, and create a type that specializes `HybridView<P, M>` - here `CameraView`:
+Declare a class extending `HybridView` in a `*.nitro.ts` file. Its writable properties become React props, and its methods are available
+through the native ref:
 
-```ts title="Camera.nitro.ts"
-import type { HybridView, HybridViewProps, HybridViewMethods } from 'react-native-nitro-modules'
+```ts title="CameraView.nitro.ts"
+import { Apple, type HybridView } from 'react-native-nitro-modules'
 
-export interface CameraProps extends HybridViewProps {
+@Apple({
+  language: 'swift',
+  implementation: { className: 'HybridCameraView' },
+})
+export declare class CameraView extends HybridView {
   enableFlash: boolean
 }
-export interface CameraMethods extends HybridViewMethods { }
-
-// highlight-next-line
-export type CameraView = HybridView<CameraProps, CameraMethods>
+export * from '#nitro/CameraView'
 ```
+
+Each view must extend `HybridView` directly and select one concrete Swift or Kotlin implementation per platform. Leave
+`allowMultipleImplementations` omitted (false), and leave `allowInheritance` omitted or set it to `false`.
+
+Fabric creates the native view. Omit a public constructor from the spec.
 
 ### 2. Code Generation
 
@@ -42,30 +51,35 @@ Then, run [nitrogen](../concepts/nitrogen):
     ```sh
     npx nitrogen
     ```
+
   </TabItem>
   <TabItem value="yarn" label="yarn">
     ```sh
     yarn nitrogen
     ```
+
   </TabItem>
   <TabItem value="pnpm" label="pnpm">
     ```sh
     pnpm nitrogen
     ```
+
   </TabItem>
   <TabItem value="bun" label="bun">
     ```sh
     bun nitrogen
     ```
+
   </TabItem>
+
 </Tabs>
 
-This will create a C++ ShadowNode, with an iOS (Swift) and Android (Kotlin) interface, just like any other [Hybrid Object](../concepts/hybrid-objects).
-Additionally, a view config (`CameraViewConfig.json`) will be generated - this is required by Fabric.
+Nitrogen generates the native view bindings and the `CameraViewComponent` export, including its React props and ref types.
 
 ### 3. Implementation
 
-Now it's time to implement the View - simply create a new Swift/Kotlin class/file, extend from `HybridCameraViewSpec` and implement your `.enableFlash` property, as well as the common `.view` accessor:
+Now it's time to implement the View - simply create a new Swift/Kotlin class/file, implement `HybridCameraViewSpec` and implement your
+`.enableFlash` property, as well as the common `.view` accessor:
 
 <Tabs groupId="native-view-language">
   <TabItem value="swift" label="Swift" default>
@@ -78,10 +92,13 @@ Now it's time to implement the View - simply create a new Swift/Kotlin class/fil
       var view: UIView = UIView()
     }
     ```
+
   </TabItem>
   <TabItem value="kotlin" label="Kotlin">
     ```kotlin title="HybridCameraView.kt"
     class HybridCameraView(val context: ThemedReactContext) : HybridCameraViewSpec() {
+      companion object : HybridCameraViewSpec.Companion {}
+
       // Props
       override var enableFlash: Boolean = false
 
@@ -89,36 +106,18 @@ Now it's time to implement the View - simply create a new Swift/Kotlin class/fil
       override val view: View = View(context)
     }
     ```
+
   </TabItem>
+
 </Tabs>
 
-### 4. Autolink
+### 4. Link the generated sources
 
-Just like any other Hybrid Object, add the Hybrid View to your `nitro.json`'s autolinking configuration:
+The `@Apple` decorator's `implementation` selects `HybridCameraView` to automatically link the native class.
 
-```json title="nitro.json"
-{
-  // ...
-  "autolinking": {
-    "CameraView": {
-      "ios": {
-        "language": "swift",
-        "implementationClassName": "HybridCameraView"
-      },
-      "android": {
-        "language": "kotlin",
-        "implementationClassName": "HybridCameraView"
-      }
-    }
-  }
-}
-```
+#### 4.1. Register View Manager (Android)
 
-Now run nitrogen again.
-
-#### 4.1. Android: Register the View Manager
-
-On Android, you need to register the generated view manager in your React Native package:
+On Android, you additionally need to register the generated view manager in your React Native package:
 
 ```kotlin title="CameraPackage.kt"
 // ...
@@ -134,33 +133,22 @@ public class CameraPackage: BaseReactPackage() {
 }
 ```
 
-### 5. Initialization
+### 5. Render the component
 
-Then, to use the view in JavaScript, use `getHostComponent(..)`:
+Finally, import the generated component from the spec and render it:
 
-```ts
-import { getHostComponent } from 'react-native-nitro-modules'
-import CameraViewConfig from '../nitrogen/generated/shared/json/CameraViewConfig.json'
+```tsx
+import { CameraViewComponent } from './CameraView.nitro'
 
-export const Camera = getHostComponent<CameraProps, CameraMethods>(
-  'Camera',
-  () => CameraViewConfig
-)
-```
-
-### 6. Rendering
-
-And finally, render it:
-
-```jsx
 function App() {
-  return <Camera enableFlash={true} />
+  return <CameraViewComponent enableFlash={true} />
 }
 ```
 
 ## Props
 
-Since every `HybridView` is also a `HybridObject`, you can use any type that Nitro supports as a property - including custom types (`interface`), `ArrayBuffer`, and even other `HybridObject`s!
+Since every `HybridView` is also a `HybridObject`, you can use any type that Nitro supports as a property - including custom types
+(`interface`), `ArrayBuffer`, and even other `HybridObject`s!
 
 For example, a custom `<ImageView>` component can be used to render custom `Image` types:
 
@@ -168,8 +156,8 @@ For example, a custom `<ImageView>` component can be used to render custom `Imag
 <div className="side-by-side-block">
 
 ```ts title="Image.nitro.ts"
-export interface Image
-  extends HybridObject<{ ios: 'swift' }> {
+@Apple(...)
+export declare class Image extends HybridObject {
   readonly width: number
   readonly height: number
   save(): Promise<string>
@@ -181,30 +169,33 @@ export interface Image
 
 ```ts title="ImageView.nitro.ts"
 import { type Image } from './Image.nitro.ts'
-export interface ImageProps
-  extends HybridViewProps {
+@Apple(...)
+export declare class ImageView extends HybridView {
   image: Image
 }
-export type ImageView = HybridView<ImageProps>
+export * from '#nitro/ImageView'
 ```
 
 </div>
 </div>
 
-Then;
+Render the generated component with an existing image:
 
-```jsx
-function App() {
-  const image = await loadImage('https://...')
-  return <ImageView image={image} />
+```tsx
+import { ImageViewComponent } from './ImageView.nitro'
+
+function App({ image }: { image: Image }) {
+  return <ImageViewComponent image={image} />
 }
 ```
 
 ### Threading
 
 Since Nitro bridges props directly to JS, you are responsible for ensuring thread-safety.
+
 - If props are set normally via React, they will be set on the UI Thread.
-- If the user sets props on the view `hybridRef` (e.g. also if the `HybridView` is passed to a `HybridObject` in native), props _could_ be set on a different Thread, like the JS Thread.
+- If the user sets props on the view `hybridRef` (e.g. also if the `HybridView` is passed to a `HybridObject` in native), props _could_ be
+  set on a different Thread, like the JS Thread.
 
 ### Before/After update
 
@@ -221,10 +212,13 @@ To batch prop changes, you can override `beforeUpdate()` and `afterUpdate()` in 
       func afterUpdate() { }
     }
     ```
+
   </TabItem>
   <TabItem value="kotlin" label="Kotlin">
     ```kotlin title="HybridCameraView.kt"
     class HybridCameraView(context: ThemedReactContext): HybridCameraViewSpec() {
+      companion object : HybridCameraViewSpec.Companion {}
+
       // View
       override val view: View = View(context)
 
@@ -232,38 +226,32 @@ To batch prop changes, you can override `beforeUpdate()` and `afterUpdate()` in 
       override fun afterUpdate() { }
     }
     ```
+
   </TabItem>
+
 </Tabs>
 
-### Callbacks have to be wrapped
+### Callbacks
 
-Whereas Nitro allows passing JS functions to native code directly, React Native core doesn't allow that. Instead, functions are wrapped in an event listener registry, and a simple boolean is passed to the native side.
-Unfortunately React Native's renderer does not yet allow changing this behaviour, so functions cannot be passed directly to Nitro Views. As a workaround, Nitro requires you to wrap each function in an object, which bypasses React Native's conversion.
-
-To simplify this, Nitro exposes the `callback(...)` method:
+Pass functions directly to Nitro View props:
 
 ```tsx
-export interface CameraProps extends HybridViewProps {
+@Apple(...)
+export declare class CameraView extends HybridView {
   onCaptured: (image: Image) => void
 }
-export type CameraView = HybridView<CameraProps>
+export * from '#nitro/CameraView'
 
+// In a component file, import CameraViewComponent from './CameraView.nitro'.
 function App() {
-  // diff-remove
-  return <Camera onCaptured={(i) => console.log(i)} />
-  // diff-add
-  return <Camera onCaptured={callback((i) => console.log(i))} />
+  return <CameraViewComponent onCaptured={(image) => console.log(image)} />
 }
 ```
 
-:::info
-We are working on a fix here: [facebook/react #32119](https://github.com/facebook/react/pull/32119)
-:::
-
 ### Recycling
 
-For improved performance and lower memory footprint, Nitro Views can be _recycled_.
-To allow your view to be recycled, implement the `RecyclableView` interface/protocol from Nitro:
+For improved performance and lower memory footprint, Nitro Views can be _recycled_. To allow your view to be recycled, implement the
+`RecyclableView` interface/protocol from Nitro:
 
 <Tabs groupId="native-view-language">
   <TabItem value="swift" label="Swift" default>
@@ -275,23 +263,29 @@ To allow your view to be recycled, implement the `RecyclableView` interface/prot
       func prepareForRecycle() {}
     }
     ```
+
   </TabItem>
   <TabItem value="kotlin" label="Kotlin">
     ```kotlin title="HybridMyView.kt"
     import com.margelo.nitro.views.RecyclableView
 
     class HybridMyView: HybridMyViewSpec(), RecyclableView {
+      companion object : HybridMyViewSpec.Companion {}
+
       // ...
       override fun prepareForRecycle() {}
     }
     ```
+
   </TabItem>
+
 </Tabs>
 
-When Fabric decides to re-use a previously created view, the `prepareForRecycle()` method will be called.
-Inside that method you should reset any internal state to its default values.
+When Fabric decides to re-use a previously created view, the `prepareForRecycle()` method will be called. Inside that method you should
+reset any internal state to its default values.
 
-For example, an asynchronous Image component should reset its displayed image when it is being recycled, otherwise it would display an old image while the new one is still loading:
+For example, an asynchronous Image component should reset its displayed image when it is being recycled, otherwise it would display an old
+image while the new one is still loading:
 
 ```swift
 class HybridImageView: HybridImageViewSpec, RecyclableView {
@@ -307,16 +301,16 @@ class HybridImageView: HybridImageViewSpec, RecyclableView {
 
 ## Methods
 
-Since every `HybridView` is also a `HybridObject`, methods can be directly called on the object.
-Assuming our `<Camera>` component has a `takePhoto()` function like so:
+Since every `HybridView` is also a `HybridObject`, methods can be directly called on the object. Assuming our `<CameraViewComponent>`
+component has a `takePhoto()` function like so:
 
 ```ts
-export interface CameraProps extends HybridViewProps { ... }
-export interface CameraMethods extends HybridViewMethods {
+@Apple(...)
+export declare class CameraView extends HybridView {
+  enableFlash: boolean
   takePhoto(): Promise<Image>
 }
-
-export type CameraView = HybridView<CameraProps, CameraMethods>
+export * from '#nitro/CameraView'
 ```
 
 To call the function, you would need to get a reference to the `HybridObject` first using `hybridRef`:
@@ -324,15 +318,13 @@ To call the function, you would need to get a reference to the `HybridObject` fi
 ```jsx
 function App() {
   return (
-    <Camera
-      hybridRef={callback((ref) => {
-        const image = ref.takePhoto()
-      })}
+    <CameraViewComponent
+      hybridRef={(ref) => {
+        void ref.takePhoto().then((image) => console.log(image))
+      }}
     />
   )
 }
 ```
-
-> Note: If you're wondering about the `callback(...)` syntax, see ["Callbacks have to be wrapped"](#callbacks-have-to-be-wrapped).
 
 The `ref` from within `hybridRef`'s callback is pointing to the `HybridObject` directly - you can also pass this around freely.

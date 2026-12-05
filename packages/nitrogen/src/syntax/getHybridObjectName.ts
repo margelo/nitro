@@ -1,6 +1,6 @@
 export interface HybridObjectName {
   /**
-   * The raw name of the Hybrid Object (same as the TS interface name).
+   * The raw name of the Hybrid Object (same as the TypeScript class name).
    * @example "Image"
    */
   T: string
@@ -27,6 +27,8 @@ export interface HybridObjectName {
    * @example "JHybridImage"
    */
   JHybridTSpec: string
+  /** The stateless fbjni Java class, independent of the native bridge definition. */
+  JHybridTSpecJavaPart: string
   /**
    * The name of the C++ class that extends the Hybrid Object and bridges over to the Swift C++ wrapper class.
    * @example "HybridImageSwift"
@@ -34,15 +36,14 @@ export interface HybridObjectName {
   HybridTSpecSwift: string
 }
 
-export function getHybridObjectName(
-  hybridObjectName: string
-): HybridObjectName {
+export function getHybridObjectName(hybridObjectName: string): HybridObjectName {
   return {
     T: hybridObjectName,
     HybridT: `Hybrid${hybridObjectName}`,
     HybridTSpec: `Hybrid${hybridObjectName}Spec`,
     HybridTSpecCxx: `Hybrid${hybridObjectName}Spec_cxx`,
     JHybridTSpec: `JHybrid${hybridObjectName}Spec`,
+    JHybridTSpecJavaPart: `JHybrid${hybridObjectName}SpecJavaPart`,
     HybridTSpecSwift: `Hybrid${hybridObjectName}SpecSwift`,
   }
 }
