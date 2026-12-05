@@ -11,7 +11,7 @@ public import NitroTestExternal
 /// See ``HybridSomeExternalObjectChildSpec``
 public protocol HybridSomeExternalObjectChildSpec_protocol: HybridSomeExternalObjectChildSpec_base, HybridObject, HybridSomeExternalObjectSpec_protocol {
   // Constructor
-  init() throws
+  init(numberCallback: (any Callback<(/* value */ Double), Void>)?) throws
 
   // Properties
   var childValue: Double { get }

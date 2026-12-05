@@ -26,8 +26,8 @@ namespace margelo::nitro::test {
 
   // Constructor
 
-  ::NitroTest::HybridSomeExternalObjectChildSpec_cxx HybridSomeExternalObjectChildSpecSwift::constructor() {
-    auto __result = ::NitroTest::HybridSomeExternalObjectChildSpec_cxx::constructor();
+  ::NitroTest::HybridSomeExternalObjectChildSpec_cxx HybridSomeExternalObjectChildSpecSwift::constructor(const swift::Optional<Callback<void(double)>>& numberCallback) {
+    auto __result = ::NitroTest::HybridSomeExternalObjectChildSpec_cxx::constructor(numberCallback);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
