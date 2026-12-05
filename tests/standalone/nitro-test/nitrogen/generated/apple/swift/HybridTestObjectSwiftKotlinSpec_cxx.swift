@@ -255,13 +255,17 @@ public final class HybridTestObjectSwiftKotlinSpec_cxx {
     __implementation.optionalEnumPlusOne = optionalEnumPlusOne
   }
 
-  public final func getOptionalCallback() -> (margelo.nitro.test.swift_bridge.Callback_void_double)? {
+  public final func getOptionalCallback(__outResult: UnsafeMutableRawPointer) -> Void {
     let value = __implementation.optionalCallback
-    return value.map { $0.toCpp() }
+    if let value = (value.map { $0.toCpp() }) {
+      withUnsafePointer(to: value) { valuePointer in
+        margelo.nitro.SwiftResultConsumer.consume(UnsafeRawPointer(__outResult), UnsafeRawPointer(valuePointer))
+      }
+    }
   }
 
-  public final func setOptionalCallback(optionalCallback: (margelo.nitro.test.swift_bridge.Callback_void_double)?) -> Void {
-    __implementation.optionalCallback = optionalCallback.map { $0 }
+  public final func setOptionalCallback(optionalCallback: UnsafeRawPointer?) -> Void {
+    __implementation.optionalCallback = optionalCallback.map { $0.load(as: margelo.nitro.test.swift_bridge.Callback_void_double.self) }.map { $0 }
   }
 
   public final func getHasBoolean() -> Bool {
@@ -1246,9 +1250,9 @@ public final class HybridTestObjectSwiftKotlinSpec_cxx {
     }
   }
 
-  public final func twoOptionalCallbacks(value: Double, first: (margelo.nitro.test.swift_bridge.Callback_void_double)?, second: (margelo.nitro.test.swift_bridge.Callback_void_swift__String)?) -> bridge.Result_void {
+  public final func twoOptionalCallbacks(value: Double, first: UnsafeRawPointer?, second: UnsafeRawPointer?) -> bridge.Result_void {
     do {
-      try __implementation.twoOptionalCallbacks(value: value, first: first.map { $0 }, second: second.map { $0 })
+      try __implementation.twoOptionalCallbacks(value: value, first: first.map { $0.load(as: margelo.nitro.test.swift_bridge.Callback_void_double.self) }.map { $0 }, second: second.map { $0.load(as: margelo.nitro.test.swift_bridge.Callback_void_swift__String.self) }.map { $0 })
       return bridge.Result_void.withValue()
     } catch {
       return bridge.Result_void.withError(error.toCpp())

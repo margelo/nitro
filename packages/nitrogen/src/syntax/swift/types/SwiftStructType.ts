@@ -4,6 +4,7 @@ import type { SourceFile } from '../../SourceFile.js'
 import { StructType } from '../../types/StructType.js'
 import { createSwiftStructBridge, createSwiftStructCppConverter } from '../SwiftStruct.js'
 import { wrapSwiftType } from '../wrapSwiftType.js'
+import { getCxxBridgeValueType } from '../SwiftCxxOpaqueBridge.js'
 import { NitroConfig } from '../../../config/NitroConfig.js'
 import type { Language } from '../../../getPlatformSpecs.js'
 import { getForwardDeclaration } from '../../c++/getForwardDeclaration.js'
@@ -21,7 +22,7 @@ export class SwiftStructType extends StructType implements SwiftType {
     readonly type: StructType,
     readonly config: NitroConfig = NitroConfig.current
   ) {
-    const properties = type.properties.map((p) => new SwiftNamedType(p.name, wrapSwiftType(p, config)))
+    const properties = type.properties.map((p) => new SwiftNamedType(p.name, getCxxBridgeValueType(wrapSwiftType(p, config))))
     super(type.structName, properties, type.sourceConfig)
     this.properties = properties
   }

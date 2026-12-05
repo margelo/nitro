@@ -76,6 +76,41 @@ Result<T> withCxxResult(Initializer&& initializer) {
   return Result<T>::withValue(std::move(*storage.get()));
 }
 
+namespace detail {
+  /** Copies the value that Swift lends to the consumer into `value`. */
+  template <typename T>
+  SwiftResultConsumer makeCxxOptionalConsumer(std::optional<T>& value) noexcept {
+    return SwiftResultConsumer(&value, [](void* raw, const void* payload) noexcept {
+      static_cast<std::optional<T>*>(raw)->emplace(*static_cast<const T*>(payload));
+    });
+  }
+} // namespace detail
+
+/**
+ * Calls invocation with an opaque pointer to a SwiftResultConsumer. Swift lends the value of a
+ * non-empty optional to the consumer, so std::optional<T> holds the result without Swift metadata.
+ */
+template <typename T, typename Invocation>
+std::optional<T> receiveCxxOptional(Invocation&& invocation) {
+  std::optional<T> value;
+  auto consumer = detail::makeCxxOptionalConsumer(value);
+  invocation(static_cast<void*>(&consumer));
+  return value;
+}
+
+/** Like receiveCxxOptional(), for a Swift call that returns Result<void, OwnerTag>. */
+template <typename T, typename Invocation>
+  requires detail::isSwiftResultStatus<std::invoke_result_t<Invocation&, void*>>
+Result<std::optional<T>> tryReceiveCxxOptional(Invocation&& invocation) {
+  std::optional<T> value;
+  auto consumer = detail::makeCxxOptionalConsumer(value);
+  auto status = invocation(static_cast<void*>(&consumer));
+  if (status.hasError()) [[unlikely]] {
+    return Result<std::optional<T>>::withError(status.error());
+  }
+  return Result<std::optional<T>>::withValue(std::move(value));
+}
+
 /**
  * Calls initializer with Swift-owned storage for T. The initializer returns
  * Result<void, OwnerTag> and initializes T through the pointer only on success.

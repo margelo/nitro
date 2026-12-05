@@ -30,6 +30,29 @@ struct SwiftConverter<std::optional<CppElementType>, swift::Optional<SwiftElemen
   }
 };
 
+// std::optional<CppElementType> <> std::optional<SwiftElementType>
+// Swift functions and structs that bridge opaque values hold optionals in std::optional.
+// TODO: Remove once our minimum Xcode includes https://github.com/swiftlang/swift/pull/93321,
+// which fixes https://github.com/swiftlang/swift/issues/93318.
+template <typename CppElementType, typename SwiftElementType>
+struct SwiftConverter<std::optional<CppElementType>, std::optional<SwiftElementType>> {
+  using SwiftType = std::optional<SwiftElementType>;
+
+  static inline std::optional<CppElementType> fromSwift(const SwiftType& value) {
+    if (!value.has_value()) {
+      return std::nullopt;
+    }
+    return std::make_optional(SwiftConverter<CppElementType, SwiftElementType>::fromSwift(*value));
+  }
+
+  static inline SwiftType toSwift(const std::optional<CppElementType>& value) {
+    if (!value.has_value()) {
+      return std::nullopt;
+    }
+    return std::make_optional(SwiftConverter<CppElementType, SwiftElementType>::toSwift(*value));
+  }
+};
+
 // Automatically select the Swift optional type from the element's default converter,
 // e.g. std::optional<double> -> swift::Optional<double>.
 template <SwiftConvertible CppElementType>
