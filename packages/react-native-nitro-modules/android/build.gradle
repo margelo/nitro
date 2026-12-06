@@ -128,6 +128,8 @@ android {
     main {
       java.srcDirs += ["core/main/java"]
       java.srcDirs += ["${project.buildDir}/generated/source/codegen/java"]
+      // AGP 9's built-in Kotlin only compiles kotlin.srcDirs, not extra java.srcDirs.
+      kotlin.srcDirs += ["core/main/java"]
     }
   }
 }
