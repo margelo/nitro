@@ -20,7 +20,7 @@ namespace jni = facebook::jni;
 struct JOnResolvedCallback : public jni::JavaClass<JOnResolvedCallback> {
   static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/core/Promise$OnResolvedCallback;";
   void onResolved(const jni::alias_ref<jni::JObject>& result) const {
-    static const auto method = javaClassLocal()->getMethod<void(jni::alias_ref<jni::JObject>)>("onResolved");
+    static const auto method = javaClassStatic()->getMethod<void(jni::alias_ref<jni::JObject>)>("onResolved");
     method(self(), result);
   }
 };
@@ -28,7 +28,7 @@ struct JOnResolvedCallback : public jni::JavaClass<JOnResolvedCallback> {
 struct JOnRejectedCallback : public jni::JavaClass<JOnRejectedCallback> {
   static constexpr auto kJavaDescriptor = "Lcom/margelo/nitro/core/Promise$OnRejectedCallback;";
   void onRejected(const jni::alias_ref<jni::JThrowable>& error) const {
-    static const auto method = javaClassLocal()->getMethod<void(jni::alias_ref<jni::JThrowable>)>("onRejected");
+    static const auto method = javaClassStatic()->getMethod<void(jni::alias_ref<jni::JThrowable>)>("onRejected");
     method(self(), error);
   }
 };
@@ -98,6 +98,10 @@ private:
 
 public:
   static void registerNatives() {
+    // Listeners can run on native threads, such as the JS engine's GC thread, where FindClass only sees the system classloader.
+    // Resolve the callback classes here, with the app's classloader, so the listeners use the cached references.
+    JOnResolvedCallback::javaClassStatic();
+    JOnRejectedCallback::javaClassStatic();
     registerHybrid({
         makeNativeMethod("initHybrid", JPromise::initHybrid),
         makeNativeMethod("nativeResolve", JPromise::resolve),
