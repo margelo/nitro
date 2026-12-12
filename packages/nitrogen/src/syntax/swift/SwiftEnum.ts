@@ -1,6 +1,6 @@
 import { createSwiftConverter, type SwiftCppConverter } from './SwiftConverter.js'
 import { createSwiftJSIConverter } from './SwiftJSIConverter.js'
-import { EnumType } from '../types/EnumType.js'
+import { EnumType, type EnumMember } from '../types/EnumType.js'
 import { getTypeAs } from '../types/getTypeAs.js'
 import type { Type } from '../types/Type.js'
 import { indent, toSwiftEnumCaseName } from '../../utils.js'
@@ -17,14 +17,22 @@ export function createSwiftEnumBridge(type: SwiftEnumType): SourceFile[] {
   const baseTypes = ['Int32', ...protocolNames]
   const protocolImports = getProtocolConformanceImports(protocolConformances)
   const imports = getImportsCode(protocolImports)
-  const enumCases = enumType.enumMembers.map((m) => `case \`${toSwiftEnumCaseName(m.name)}\` = ${m.value}`)
+  // Swift raw values must be unique, so aliases (`ONE = 1, UNO = 1`) point to the first case with their value.
+  const casesByValue = new Map<number, EnumMember>()
+  const enumCases = enumType.enumMembers.map((m) => {
+    const name = toSwiftEnumCaseName(m.name)
+    const original = casesByValue.get(m.value)
+    if (original != null) return `public static let \`${name}\`: Self = .${toSwiftEnumCaseName(original.name)}`
+    casesByValue.set(m.value, m)
+    return `case \`${name}\` = ${m.value}`
+  })
   const initializeCases = enumType.enumMembers.map((m) =>
     `
 case "${m.stringValue}":
   self = .${toSwiftEnumCaseName(m.name)}
 `.trim()
   )
-  const toStringCases = enumType.enumMembers.map((m) =>
+  const toStringCases = [...casesByValue.values()].map((m) =>
     `
 case .${toSwiftEnumCaseName(m.name)}:
   return "${m.stringValue}"
