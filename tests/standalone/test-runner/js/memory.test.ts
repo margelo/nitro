@@ -155,6 +155,16 @@ export const cases = {
       })
     },
 
+    'createArrayBuffer() from another library reports external memory pressure': (testObject) => {
+      // Reporting external memory can trigger a GC, which would then also free
+      // garbage of earlier tests (like 1 MiB strings) - so collect it first.
+      gc()
+      const externalBytesBefore = getHermesExternalMemorySize()
+      const buffer = testObject.createArrayBuffer()
+      const externalBytesAfter = getHermesExternalMemorySize()
+
+      expect(externalBytesAfter - externalBytesBefore).to.be.at.least(buffer.byteLength)
+    },
     'NitroModules.updateMemorySize(obj) updates external memory pressure': (testObject) => {
       const originalString = testObject.stringValue
 
