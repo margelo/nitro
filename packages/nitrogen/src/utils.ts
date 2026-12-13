@@ -125,6 +125,13 @@ export function toSwiftEnumCaseName(cppName: string): string {
   return name
 }
 
+/**
+ * Quotes a string as a literal that is valid in both C++ and Swift, so `C:\temp` stays a backslash and a `t`.
+ */
+export function toNativeStringLiteral(value: string): string {
+  return `"${value.replace(/[\\"]/g, (character) => `\\${character}`)}"`
+}
+
 export function getDirectBaseTypes(type: Type): Type[] {
   const baseTypes = type.getBaseTypes()
   const symbol = type.getSymbol()

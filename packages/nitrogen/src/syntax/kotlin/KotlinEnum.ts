@@ -1,4 +1,4 @@
-import { indent } from '../../utils.js'
+import { indent, toNativeStringLiteral } from '../../utils.js'
 import { createFileMetadataString } from '../helpers.js'
 import type { SourceFile } from '../SourceFile.js'
 import type { KotlinEnumType } from './types/KotlinEnumType.js'
@@ -80,9 +80,13 @@ case ${member.value}: {
   let toJSI: string
   let canConvert: string
   if (enumType.jsType === 'union') {
-    const fromCases = enumType.enumMembers.map((member) => `case hashString("${member.stringValue}"): return ${member.value};`)
-    const toCases = enumType.enumMembers.map((member) => `case ${member.value}: return createJSIString<"${member.stringValue}">(runtime);`)
-    const checkCases = enumType.enumMembers.map((member) => `case hashString("${member.stringValue}"): return true;`)
+    const fromCases = enumType.enumMembers.map(
+      (member) => `case hashString(${toNativeStringLiteral(member.stringValue)}): return ${member.value};`
+    )
+    const toCases = enumType.enumMembers.map(
+      (member) => `case ${member.value}: return createJSIString<${toNativeStringLiteral(member.stringValue)}>(runtime);`
+    )
+    const checkCases = enumType.enumMembers.map((member) => `case hashString(${toNativeStringLiteral(member.stringValue)}): return true;`)
     fromJSI = `
 const auto string = value.asString(runtime).utf8(runtime);
 switch (hashString(string)) {

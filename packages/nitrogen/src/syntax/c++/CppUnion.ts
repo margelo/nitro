@@ -1,6 +1,6 @@
 import type { SourceFile, SourceImport } from '../SourceFile.js'
 import { createFileMetadataString } from '../helpers.js'
-import { indent, toSwiftEnumCaseName } from '../../utils.js'
+import { indent, toNativeStringLiteral, toSwiftEnumCaseName } from '../../utils.js'
 import type { EnumMember } from '../types/EnumType.js'
 import { getImportCode } from '../getImportCode.js'
 import { NitroConfig } from '../../config/NitroConfig.js'
@@ -13,12 +13,15 @@ export function createCppUnion(typename: string, enumMembers: EnumMember[]): Sou
   const fullyQualifiedTypename = NitroConfig.current.getCxxNamespace('c++', typename)
   const cppEnumMembers = enumMembers.map((m, i) => `${m.name}      SWIFT_NAME(${toSwiftEnumCaseName(m.name)}) = ${i},`).join('\n')
   const cppFromJsiHashCases = enumMembers
-    .map((v) => `case hashString("${v.stringValue}"): return ${fullyQualifiedTypename}::${v.name};`.trim())
+    .map((v) => `case hashString(${toNativeStringLiteral(v.stringValue)}): return ${fullyQualifiedTypename}::${v.name};`.trim())
     .join('\n')
   const cppToJsiCases = enumMembers
-    .map((v) => `case ${fullyQualifiedTypename}::${v.name}: return JSIConverter<std::string>::toJSI(runtime, "${v.stringValue}");`)
+    .map(
+      (v) =>
+        `case ${fullyQualifiedTypename}::${v.name}: return JSIConverter<std::string>::toJSI(runtime, ${toNativeStringLiteral(v.stringValue)});`
+    )
     .join('\n')
-  const cppCanConvertCases = enumMembers.map((m) => `case hashString("${m.stringValue}"):`).join('\n')
+  const cppCanConvertCases = enumMembers.map((m) => `case hashString(${toNativeStringLiteral(m.stringValue)}):`).join('\n')
   const cxxNamespace = NitroConfig.current.getCxxNamespace('c++')
   const imports: SourceImport[] = [
     {

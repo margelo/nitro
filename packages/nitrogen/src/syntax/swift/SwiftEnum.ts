@@ -3,7 +3,7 @@ import { createSwiftJSIConverter } from './SwiftJSIConverter.js'
 import { EnumType } from '../types/EnumType.js'
 import { getTypeAs } from '../types/getTypeAs.js'
 import type { Type } from '../types/Type.js'
-import { indent, toSwiftEnumCaseName } from '../../utils.js'
+import { indent, toNativeStringLiteral, toSwiftEnumCaseName } from '../../utils.js'
 import { createFileMetadataString } from '../helpers.js'
 import type { SourceFile } from '../SourceFile.js'
 import type { SwiftEnumType } from './types/SwiftEnumType.js'
@@ -20,14 +20,14 @@ export function createSwiftEnumBridge(type: SwiftEnumType): SourceFile[] {
   const enumCases = enumType.enumMembers.map((m) => `case \`${toSwiftEnumCaseName(m.name)}\` = ${m.value}`)
   const initializeCases = enumType.enumMembers.map((m) =>
     `
-case "${m.stringValue}":
+case ${toNativeStringLiteral(m.stringValue)}:
   self = .${toSwiftEnumCaseName(m.name)}
 `.trim()
   )
   const toStringCases = enumType.enumMembers.map((m) =>
     `
 case .${toSwiftEnumCaseName(m.name)}:
-  return "${m.stringValue}"
+  return ${toNativeStringLiteral(m.stringValue)}
 `.trim()
   )
 
@@ -92,11 +92,13 @@ public extension ${enumType.enumName} {
   let jsCanConvertCode: string
   if (enumType.jsType === 'union') {
     const fromJSICases = enumType.enumMembers.map(
-      (member) => `case hashString("${member.stringValue}"): return ${cppEnumType}::fromRawValue(${member.value});`
+      (member) => `case hashString(${toNativeStringLiteral(member.stringValue)}): return ${cppEnumType}::fromRawValue(${member.value});`
     )
-    const canConvertCases = enumType.enumMembers.map((member) => `case hashString("${member.stringValue}"): return true;`)
+    const canConvertCases = enumType.enumMembers.map(
+      (member) => `case hashString(${toNativeStringLiteral(member.stringValue)}): return true;`
+    )
     const toJSICases = enumType.enumMembers.map(
-      (member) => `case ${member.value}: return createJSIString<"${member.stringValue}">(runtime);`
+      (member) => `case ${member.value}: return createJSIString<${toNativeStringLiteral(member.stringValue)}>(runtime);`
     )
     jsToSwiftConverterCode = `
 const auto string = value.asString(runtime).utf8(runtime);
