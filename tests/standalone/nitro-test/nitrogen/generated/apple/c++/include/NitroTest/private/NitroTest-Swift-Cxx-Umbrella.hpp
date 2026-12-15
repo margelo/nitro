@@ -80,6 +80,7 @@
 #include <NitroTest/private/Record_swift__String___NitroTest__Variant_NullType_String_cxx-Swift.hpp>
 #include <NitroTest/private/Record_swift__String_swift__Optional___NitroTest__Variant_NullType_String_cxx_-Swift.hpp>
 #include <NitroTest/private/Record_swift__String_swift__String-Swift.hpp>
+#include <NitroTest/private/Variant_NullType_Powertrain-Swift.hpp>
 #include <NitroTest/private/UnsignedScalar-Swift.hpp>
 #include <NitroTest/private/Record_swift__String_swift__Optional_uint64_t_-Swift.hpp>
 #include <NitroTest/private/UnsignedValues-Swift.hpp>

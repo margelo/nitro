@@ -588,6 +588,9 @@ export declare class TestObjectSwiftKotlin extends HybridObject {
   parseTruckPowertrain(value: string): TruckPowertrain | undefined
   stringifyTruckPowertrain(value: TruckPowertrain): string
 
+  // A string-union enum or null
+  bouncePowertrainOrNull(value: Powertrain | null): Powertrain | null
+
   // Variants
   someVariant: number | string
 
