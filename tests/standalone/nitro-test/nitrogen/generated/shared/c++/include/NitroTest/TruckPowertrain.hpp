@@ -22,6 +22,8 @@ namespace margelo::nitro::test {
     HYBRID      SWIFT_NAME(hybrid) = 2,
     DIESEL      SWIFT_NAME(diesel) = 3,
     _2STROKE      SWIFT_NAME(_2stroke) = 4,
+    C__TEMP      SWIFT_NAME(cTemp) = 5,
+    SAY__HI_      SWIFT_NAME(sayHi) = 6,
   } CLOSED_ENUM;
 
 } // namespace margelo::nitro::test
@@ -39,6 +41,8 @@ namespace margelo::nitro {
         case hashString("hybrid"): return margelo::nitro::test::TruckPowertrain::HYBRID;
         case hashString("diesel"): return margelo::nitro::test::TruckPowertrain::DIESEL;
         case hashString("2stroke"): return margelo::nitro::test::TruckPowertrain::_2STROKE;
+        case hashString("C:\\temp"): return margelo::nitro::test::TruckPowertrain::C__TEMP;
+        case hashString("say \"hi\""): return margelo::nitro::test::TruckPowertrain::SAY__HI_;
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert \"" + unionValue + "\" to enum TruckPowertrain - invalid value!");
       }
@@ -50,6 +54,8 @@ namespace margelo::nitro {
         case margelo::nitro::test::TruckPowertrain::HYBRID: return JSIConverter<std::string>::toJSI(runtime, "hybrid");
         case margelo::nitro::test::TruckPowertrain::DIESEL: return JSIConverter<std::string>::toJSI(runtime, "diesel");
         case margelo::nitro::test::TruckPowertrain::_2STROKE: return JSIConverter<std::string>::toJSI(runtime, "2stroke");
+        case margelo::nitro::test::TruckPowertrain::C__TEMP: return JSIConverter<std::string>::toJSI(runtime, "C:\\temp");
+        case margelo::nitro::test::TruckPowertrain::SAY__HI_: return JSIConverter<std::string>::toJSI(runtime, "say \"hi\"");
         default: [[unlikely]]
           throw std::invalid_argument("Cannot convert TruckPowertrain to JS - invalid value: "
                                     + std::to_string(static_cast<int>(arg)) + "!");
@@ -66,6 +72,8 @@ namespace margelo::nitro {
         case hashString("hybrid"):
         case hashString("diesel"):
         case hashString("2stroke"):
+        case hashString("C:\\temp"):
+        case hashString("say \"hi\""):
           return true;
         default:
           return false;

@@ -56,6 +56,16 @@ namespace margelo::nitro::test {
           static const auto instance__2STROKE = jni::make_global(clazz->getStaticFieldValue(field__2STROKE));
           return instance__2STROKE;
         }
+        case 5: {
+          static const auto field_C__TEMP = clazz->getStaticField<JTruckPowertrain>("C__TEMP");
+          static const auto instance_C__TEMP = jni::make_global(clazz->getStaticFieldValue(field_C__TEMP));
+          return instance_C__TEMP;
+        }
+        case 6: {
+          static const auto field_SAY__HI_ = clazz->getStaticField<JTruckPowertrain>("SAY__HI_");
+          static const auto instance_SAY__HI_ = jni::make_global(clazz->getStaticFieldValue(field_SAY__HI_));
+          return instance_SAY__HI_;
+        }
         default: [[unlikely]]
           throw std::invalid_argument("Invalid TruckPowertrain value: " + std::to_string(value));
       }

@@ -31,7 +31,8 @@ export type NamedVariant = string | Car
 // This one is string-backed.
 export type Powertrain = 'electric' | 'gas' | 'hybrid'
 // '2stroke' starts with a digit, so its Swift case name needs a leading underscore.
-type TruckPowertrain = Powertrain | 'diesel' | '2stroke'
+// 'C:\\temp' and 'say "hi"' need escaping inside the generated native string literals.
+type TruckPowertrain = Powertrain | 'diesel' | '2stroke' | 'C:\\temp' | 'say "hi"'
 
 // A classic TypeScript enum also becomes an `enum` in C++.
 // This one is number-backed.

@@ -20,7 +20,9 @@ enum class TruckPowertrain(@DoNotStrip @Keep val value: Int) {
   GAS(1),
   HYBRID(2),
   DIESEL(3),
-  _2STROKE(4);
+  _2STROKE(4),
+  C__TEMP(5),
+  SAY__HI_(6);
 
   /**
    * Get the String value this TruckPowertrain represents.
@@ -33,6 +35,8 @@ enum class TruckPowertrain(@DoNotStrip @Keep val value: Int) {
         HYBRID -> "hybrid"
         DIESEL -> "diesel"
         _2STROKE -> "2stroke"
+        C__TEMP -> "C:\\temp"
+        SAY__HI_ -> "say \"hi\""
       }
 
   override fun toString(): String = stringValue
@@ -49,6 +53,8 @@ enum class TruckPowertrain(@DoNotStrip @Keep val value: Int) {
         "hybrid" -> HYBRID
         "diesel" -> DIESEL
         "2stroke" -> _2STROKE
+        "C:\\temp" -> C__TEMP
+        "say \"hi\"" -> SAY__HI_
         else -> null
       }
   }

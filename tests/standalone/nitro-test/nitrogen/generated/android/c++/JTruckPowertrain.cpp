@@ -28,6 +28,8 @@ namespace margelo::nitro {
       case hashString("hybrid"): return 2;
       case hashString("diesel"): return 3;
       case hashString("2stroke"): return 4;
+      case hashString("C:\\temp"): return 5;
+      case hashString("say \"hi\""): return 6;
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert \"" + string + "\" to enum TruckPowertrain - invalid value!");
     }
@@ -40,6 +42,8 @@ namespace margelo::nitro {
       case 2: return createJSIString<"hybrid">(runtime);
       case 3: return createJSIString<"diesel">(runtime);
       case 4: return createJSIString<"2stroke">(runtime);
+      case 5: return createJSIString<"C:\\temp">(runtime);
+      case 6: return createJSIString<"say \"hi\"">(runtime);
       default: [[unlikely]]
         throw std::invalid_argument("Cannot convert TruckPowertrain to JS - invalid value: " + std::to_string(value->value()) + "!");
     }
@@ -54,6 +58,8 @@ namespace margelo::nitro {
       case hashString("hybrid"): return true;
       case hashString("diesel"): return true;
       case hashString("2stroke"): return true;
+      case hashString("C:\\temp"): return true;
+      case hashString("say \"hi\""): return true;
       default: return false;
     }
   }

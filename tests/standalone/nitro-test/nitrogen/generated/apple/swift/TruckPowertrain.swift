@@ -17,6 +17,8 @@ public enum TruckPowertrain: Int32, CaseIterable, Sendable, CustomStringConverti
   case `hybrid` = 2
   case `diesel` = 3
   case `_2stroke` = 4
+  case `cTemp` = 5
+  case `sayHi` = 6
 
   public static func fromRawValue(_ value: Int32) -> Self {
     return Self(rawValue: value)!
@@ -40,6 +42,10 @@ public extension TruckPowertrain {
         self = .diesel
       case "2stroke":
         self = ._2stroke
+      case "C:\\temp":
+        self = .cTemp
+      case "say \"hi\"":
+        self = .sayHi
       default:
         return nil
     }
@@ -60,6 +66,10 @@ public extension TruckPowertrain {
         return "diesel"
       case ._2stroke:
         return "2stroke"
+      case .cTemp:
+        return "C:\\temp"
+      case .sayHi:
+        return "say \"hi\""
     }
   }
 
