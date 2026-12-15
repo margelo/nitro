@@ -100,6 +100,7 @@ public protocol HybridTestObjectSwiftKotlinSpec_protocol: HybridTestObjectSwiftK
   func tryTrailingOptional(num: Double, str: String, boo: Bool?) throws -> Bool
   func parseTruckPowertrain(value: String) throws -> TruckPowertrain?
   func stringifyTruckPowertrain(value: TruckPowertrain) throws -> String
+  func bounceAliasedEnum(value: AliasedEnum) throws -> AliasedEnum
   func calculateFibonacciSync(value: Double) throws -> Int64
   func calculateFibonacciAsync(value: Double) throws -> any Promise<Int64>
   func wait(seconds: Double) throws -> any Promise<Void>

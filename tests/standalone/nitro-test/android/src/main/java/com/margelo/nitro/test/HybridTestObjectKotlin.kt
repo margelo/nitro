@@ -410,6 +410,10 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     return value.stringValue
   }
 
+  override fun bounceAliasedEnum(value: AliasedEnum): AliasedEnum {
+    return value
+  }
+
   override fun bounceMap(map: Map<String, Variant_Boolean_Double>): Map<String, Variant_Boolean_Double> {
     return map
   }

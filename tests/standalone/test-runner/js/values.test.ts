@@ -2,6 +2,7 @@ import { expect } from 'chai'
 import { casesForTestObjects, namedCases, recordCallback, waitFor } from './utils/cases'
 import { debugOnly, deferred } from './utils/helpers'
 import {
+  AliasedEnum,
   OldEnum,
   TestObjectCpp,
   TestObjectSwiftKotlin,
@@ -786,6 +787,20 @@ export const cases = {
       for (const powertrain of TRUCK_POWERTRAINS) {
         expect(Object.is(testObject.stringifyTruckPowertrain(powertrain), powertrain), powertrain).to.equal(true)
       }
+    },
+  }),
+  ...namedCases('Enum aliases', {
+    'bounceAliasedEnum(...) bounces every value': () => {
+      const testObject = new TestObjectSwiftKotlin()
+
+      expect(testObject.bounceAliasedEnum(AliasedEnum.ONE)).to.equal(1)
+      expect(testObject.bounceAliasedEnum(AliasedEnum.TWO)).to.equal(2)
+    },
+
+    'bounceAliasedEnum(...) bounces an alias as the value it shares': () => {
+      const testObject = new TestObjectSwiftKotlin()
+
+      expect(testObject.bounceAliasedEnum(AliasedEnum.UNO)).to.equal(AliasedEnum.ONE)
     },
   }),
   ...casesForTestObjects('Optional properties reject null', {

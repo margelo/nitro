@@ -1013,6 +1013,18 @@ public final class HybridTestObjectSwiftKotlinSpec_cxx {
     }
   }
 
+  public final func bounceAliasedEnum(value: AliasedEnum, __onResult: UnsafeRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.bounceAliasedEnum(value: value)
+      withUnsafePointer(to: value) { pointer in
+        margelo.nitro.SwiftResultConsumer.consume(__onResult, UnsafeRawPointer(pointer))
+      }
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func calculateFibonacciSync(value: Double) -> bridge.Result_int64_t {
     do {
       let value = try __implementation.calculateFibonacciSync(value: value)

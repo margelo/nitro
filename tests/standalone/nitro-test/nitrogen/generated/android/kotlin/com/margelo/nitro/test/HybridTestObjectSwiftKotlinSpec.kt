@@ -435,6 +435,10 @@ abstract class HybridTestObjectSwiftKotlinSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun bounceAliasedEnum(value: AliasedEnum): AliasedEnum
+
+  @DoNotStrip
+  @Keep
   abstract fun calculateFibonacciSync(value: Double): Long
 
   @DoNotStrip

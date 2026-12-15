@@ -47,6 +47,7 @@
 #include <NitroModules/JNIConverter+ArrayBuffer.hpp>
 #include <NitroModules/JSIConverter+JArrayBuffer.hpp>
 #include <NitroTest/private/JVariant_Boolean_Double.hpp>
+#include <NitroTest/private/JAliasedEnum.hpp>
 #include <NitroTest/private/JCar.hpp>
 #include <NitroTest/private/JUnsignedScalar.hpp>
 #include <NitroTest/private/JUnsignedValues.hpp>
@@ -240,6 +241,7 @@ namespace margelo::nitro::test {
       clazz.registerHybridMethod("tryTrailingOptional", &JHybridTestObjectSwiftKotlinSpec::tryTrailingOptional);
       clazz.registerHybridMethod("parseTruckPowertrain", &JHybridTestObjectSwiftKotlinSpec::parseTruckPowertrain);
       clazz.registerHybridMethod("stringifyTruckPowertrain", &JHybridTestObjectSwiftKotlinSpec::stringifyTruckPowertrain);
+      clazz.registerHybridMethod("bounceAliasedEnum", &JHybridTestObjectSwiftKotlinSpec::bounceAliasedEnum);
       clazz.registerHybridMethod("calculateFibonacciSync", &JHybridTestObjectSwiftKotlinSpec::calculateFibonacciSync);
       clazz.registerHybridMethod("calculateFibonacciAsync", &JHybridTestObjectSwiftKotlinSpec::calculateFibonacciAsync);
       clazz.registerHybridMethod("wait", &JHybridTestObjectSwiftKotlinSpec::wait);
@@ -876,6 +878,11 @@ namespace margelo::nitro::test {
   }
   jni::local_ref<jni::JString> JHybridTestObjectSwiftKotlinSpec::stringifyTruckPowertrain(const jni::local_ref<JTruckPowertrain>& value) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<jni::JString>(jni::alias_ref<JTruckPowertrain> /* value */)>("stringifyTruckPowertrain");
+    auto __result = __method(_javaPart, CxxPart::getClass(), value);
+    return __result;
+  }
+  jni::local_ref<JAliasedEnum> JHybridTestObjectSwiftKotlinSpec::bounceAliasedEnum(const jni::local_ref<JAliasedEnum>& value) {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JAliasedEnum>(jni::alias_ref<JAliasedEnum> /* value */)>("bounceAliasedEnum");
     auto __result = __method(_javaPart, CxxPart::getClass(), value);
     return __result;
   }

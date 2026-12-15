@@ -48,6 +48,13 @@ export enum WeirdNumbersEnum {
   C = 64,
 }
 
+// UNO repeats ONE's value, so its Swift case becomes an alias of ONE.
+export enum AliasedEnum {
+  ONE = 1,
+  UNO = 1,
+  TWO = 2,
+}
+
 // A plain interface that does not inherit from `HybridObject` becomes a `struct` in C++.
 // They can only have properties (get + set). No methods or native state.
 export interface Car {
@@ -587,6 +594,9 @@ export declare class TestObjectSwiftKotlin extends HybridObject {
   // Generated enum string helpers (`fromString` / `stringValue` in Swift and Kotlin)
   parseTruckPowertrain(value: string): TruckPowertrain | undefined
   stringifyTruckPowertrain(value: TruckPowertrain): string
+
+  // Enum aliases
+  bounceAliasedEnum(value: AliasedEnum): AliasedEnum
 
   // Variants
   someVariant: number | string

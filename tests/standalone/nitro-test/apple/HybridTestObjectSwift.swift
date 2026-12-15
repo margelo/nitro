@@ -555,6 +555,11 @@ class HybridTestObjectSwift: HybridTestObjectSwiftKotlinSpec {
     return value.stringValue
   }
 
+  func bounceAliasedEnum(value: AliasedEnum) throws -> AliasedEnum {
+    // Returns the alias, so JS checks that `.uno` has the value of `.one`.
+    return value == .one ? .uno : value
+  }
+
   func bounceMap(map: [String: Variant_Bool_Double]) throws -> [String: Variant_Bool_Double] {
     return map
   }

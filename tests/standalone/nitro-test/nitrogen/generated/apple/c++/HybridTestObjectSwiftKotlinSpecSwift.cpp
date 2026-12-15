@@ -798,6 +798,16 @@ namespace margelo::nitro::test {
     return std::move(__result.value());
   }
 
+  ::NitroTest::AliasedEnum HybridTestObjectSwiftKotlinSpecSwift::bounceAliasedEnum(::NitroTest::AliasedEnum value) {
+    auto __result = receiveSwiftResult<::NitroTest::AliasedEnum>([&](const void* __onResult) {
+      return _swiftPart.bounceAliasedEnum(value, __onResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   int64_t HybridTestObjectSwiftKotlinSpecSwift::calculateFibonacciSync(double value) {
     auto __result = _swiftPart.calculateFibonacciSync(value);
     if (__result.hasError()) [[unlikely]] {
@@ -1829,6 +1839,7 @@ namespace margelo::nitro::test {
       clazz.registerHybridMethod("tryTrailingOptional", &HybridTestObjectSwiftKotlinSpecSwift::tryTrailingOptional);
       clazz.registerHybridMethod("parseTruckPowertrain", &HybridTestObjectSwiftKotlinSpecSwift::parseTruckPowertrain);
       clazz.registerHybridMethod("stringifyTruckPowertrain", &HybridTestObjectSwiftKotlinSpecSwift::stringifyTruckPowertrain);
+      clazz.registerHybridMethod("bounceAliasedEnum", &HybridTestObjectSwiftKotlinSpecSwift::bounceAliasedEnum);
       clazz.registerHybridMethod("calculateFibonacciSync", &HybridTestObjectSwiftKotlinSpecSwift::calculateFibonacciSync);
       clazz.registerHybridMethod("calculateFibonacciAsync", &HybridTestObjectSwiftKotlinSpecSwift::calculateFibonacciAsync);
       clazz.registerHybridMethod("wait", &HybridTestObjectSwiftKotlinSpecSwift::wait);

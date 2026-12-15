@@ -162,6 +162,7 @@ namespace margelo::nitro::test {
     bool tryTrailingOptional(double num, const swift::String& str, const swift::Optional<bool>& boo);
     swift::Optional<::NitroTest::TruckPowertrain> parseTruckPowertrain(const swift::String& value);
     swift::String stringifyTruckPowertrain(::NitroTest::TruckPowertrain value);
+    ::NitroTest::AliasedEnum bounceAliasedEnum(::NitroTest::AliasedEnum value);
     int64_t calculateFibonacciSync(double value);
     Promise<int64_t> calculateFibonacciAsync(double value);
     Promise<void> wait(double seconds);

@@ -28,6 +28,7 @@ target_sources(NitroTest PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/HybridSomeExternalObjectSpecCxx+NitroTestExternal+JNI.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/HybridSomeExternalObjectSpecCxx+NitroTestExternal.android.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/HybridTestObjectCppSpecClass.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JAliasedEnum.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_ArrayBuffer_.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_double_.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JCallback_Promise_std__vector_Powertrain__.cpp"
