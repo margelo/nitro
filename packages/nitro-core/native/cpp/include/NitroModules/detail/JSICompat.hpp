@@ -17,6 +17,7 @@ namespace jsi = facebook::jsi;
 // Out-of-tree platforms such as react-native-macos 0.83 still ship older JSI headers,
 // and JSI has no version macro, so these helpers detect the APIs on the (dependent) JSI types instead.
 // The template parameters keep the unused branch from being compiled against the other JSI version.
+// TODO: Remove once every supported React Native platform ships JSI from React Native 0.86 or newer.
 
 /** Creates a JS `Error` with the given message. */
 template <typename Runtime = jsi::Runtime>
