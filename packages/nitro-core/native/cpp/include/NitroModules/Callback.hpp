@@ -15,6 +15,7 @@
 #include <NitroModules/NitroLogger.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
 #include <NitroModules/Promise.hpp>
+#include <NitroModules/RuntimeError.hpp>
 #include <cassert>
 #include <exception>
 #include <functional>
@@ -173,7 +174,7 @@ private:
       std::shared_ptr<Dispatcher> dispatcher = _dispatcher.lock();
       if (!dispatcher) [[unlikely]] {
         // Native callers (e.g. Swift) cannot catch a throw here, so reject instead.
-        return Promise<R>::rejected(std::make_exception_ptr(std::runtime_error(getDispatcherDestroyedMessage())));
+        return Promise<R>::rejected(makeException(getDispatcherDestroyedMessage()));
       }
       jsi::Runtime& runtime = _runtime;
       return dispatcher->runAsyncAwaitable([&runtime, function = _function, ... args = std::move(args)]() mutable -> R {

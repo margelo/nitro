@@ -107,6 +107,13 @@ branch. Retries validate and reuse the existing alpha-nightly tag.
 An older nightly that finishes after a newer one uses the npm tag `nightly-<release-commit-prefix>` so it cannot move `nightly` backwards.
 Publication is serialized; GitHub's queue limit still applies during bursts of pushes.
 
+Nightly release notes cover changes since the previous published nightly in the same channel (`nightly` or `alpha-nightly`) and link to the
+changes since the last stable release. The first nightly in a channel and each stable release use the previous stable release as their
+starting point.
+
+Retries keep the notes already on the draft. If the workflow can't find a previous release or generate the changelog, GitHub generates the
+notes when it creates the draft.
+
 ## Resume a failed release
 
 Rerun the failed workflow or request the same version with the same npm tag. For a nightly, rerun the original workflow to preserve its run

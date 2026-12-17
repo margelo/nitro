@@ -43,6 +43,7 @@
 #include <NitroModules/Promise.hpp>
 #include <NitroModules/PropNameIDCache.hpp>
 #include <NitroModules/RoundTripResult.hpp>
+#include <NitroModules/RuntimeError.hpp>
 #include <NitroModules/ThreadPool.hpp>
 #include <NitroModules/ThreadUtils.hpp>
 #include <NitroModules/TypeIndex.hpp>

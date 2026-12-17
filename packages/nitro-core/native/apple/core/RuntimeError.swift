@@ -7,7 +7,7 @@
 
 internal import CxxStdlib
 public import Foundation
-internal import NitroModulesAppleCxx
+internal import NitroModulesCxx
 
 /// Represents an error that occurred at any point during the application's runtime.
 ///

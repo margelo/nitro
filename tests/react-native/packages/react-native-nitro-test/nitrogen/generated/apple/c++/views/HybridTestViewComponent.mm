@@ -14,13 +14,7 @@
 #import <React/RCTComponentViewFactory.h>
 #import <React/UIView+ComponentViewProtocol.h>
 #import <NitroModules/NitroDefines.hpp>
-#import <NitroModules/ReactNativeCore.hpp>
 #import <UIKit/UIKit.h>
-
-
-#if REACT_NATIVE_VERSION_MINOR >= 82
-#define ENABLE_RCT_COMPONENT_VIEW_INVALIDATE
-#endif
 
 using namespace margelo;
 using namespace facebook;
@@ -164,11 +158,9 @@ using namespace margelo::nitro::test::views;
   swiftPart.maybePrepareForRecycle();
 }
 
-#ifdef ENABLE_RCT_COMPONENT_VIEW_INVALIDATE
 - (void)invalidate {
   [self notifyOnDropView];
   [super invalidate];
 }
-#endif
 
 @end

@@ -7,6 +7,7 @@
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroLogger.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
+#include <NitroModules/RuntimeError.hpp>
 #include <NitroModules/ThreadPool.hpp>
 #include <exception>
 #include <future>
@@ -151,7 +152,7 @@ private:
       if (std::holds_alternative<TPending>(result)) {
         auto typeName = TypeInfo::getFriendlyTypename<Promise<TResult>>();
         Logger::log(LogLevel::Warning, "Promise", "%s was destroyed while still pending!", typeName.c_str());
-        result = std::make_exception_ptr(std::runtime_error(std::string("Timeouted! ") + typeName + " was destroyed in native."));
+        result = makeException(std::string("Timeouted! ") + typeName + " was destroyed in native.");
         const TError& error = std::get<TError>(result);
         for (const auto& listener : onRejectedListeners) {
           listener(error);
