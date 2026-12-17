@@ -51,8 +51,10 @@ namespace {
   // Hermes before meta/hermes@f027309 (such as react-native-macos 0.83's) and react-native-community/javascriptcore
   // throw "This function cannot be used as a constructor" for host functions. On those runtimes, `new` goes through a
   // plain JS function that calls the host function.
-  // TODO: Remove once every supported Hermes includes https://github.com/meta/hermes/commit/f027309 and
-  // react-native-community/javascriptcore gives host functions a `callAsConstructor`.
+  // TODO: Remove once every supported Hermes includes https://github.com/meta/hermes/commit/f027309 and a
+  // react-native-community/javascriptcore release includes the fix for
+  // https://github.com/react-native-community/javascriptcore/issues/26 (fix PR:
+  // https://github.com/react-native-community/javascriptcore/pull/27).
   struct HostConstructorSupport {
     // Empty when the runtime can construct host functions directly.
     std::optional<jsi::Function> wrapHostFunction;
