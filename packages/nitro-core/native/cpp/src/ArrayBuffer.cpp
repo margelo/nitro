@@ -13,9 +13,11 @@
 #include <cstring>
 #include <functional>
 #include <jsi/jsi.h>
+#include <memory>
 #include <span>
 #include <thread>
 #include <utility>
+#include <version>
 
 namespace margelo::nitro {
 
@@ -35,7 +37,15 @@ class OwningArrayBuffer final : public jsi::MutableBuffer {
 public:
   OwningArrayBuffer(size_t size) {
     assert(size > 0 && "Use EmptyArrayBuffer for zero-length buffers.");
+#if __cpp_lib_smart_ptr_for_overwrite >= 202002L
     _data = std::make_unique_for_overwrite<uint8_t[]>(size);
+#else
+    // Fallback when the feature-test macro is missing: libc++ 15 lacks
+    // std::make_unique_for_overwrite, and libc++ < 20 does not define the macro.
+    // Same semantics: default-initialized storage owned by a unique_ptr.
+    // TODO: Remove this fallback once OpenHarmony's toolchain ships libc++ 16 or newer.
+    _data = std::unique_ptr<uint8_t[]>(new uint8_t[size]);
+#endif
     _size = size;
   }
   OwningArrayBuffer(const OwningArrayBuffer&) = delete;
