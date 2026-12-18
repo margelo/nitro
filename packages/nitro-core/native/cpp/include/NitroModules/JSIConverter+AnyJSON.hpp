@@ -21,7 +21,7 @@ template <>
 struct JSIConverter<AnyJSON> final {
   static AnyJSON fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
     jsi::String string = CommonGlobals::JSON::stringify(runtime, arg);
-    return AnyJSON(string.utf8(runtime));
+    return AnyJSON{string.utf8(runtime)};
   }
   static jsi::Value toJSI(jsi::Runtime& runtime, const AnyJSON& value) {
     const std::string& string = value.stringRepresentation;
