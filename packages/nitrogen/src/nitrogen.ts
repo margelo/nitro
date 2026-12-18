@@ -11,7 +11,7 @@ import { generatePlatformFiles } from './createPlatformSpec.js'
 import path from 'path'
 import { prettifyDirectory } from './prettifyDirectory.js'
 import { capitalizeName, deduplicateFiles, errorToString, getRealPath, toUnixPath } from './utils.js'
-import { writeFile } from './writeFile.js'
+import { writeFile, type WrittenFiles } from './writeFile.js'
 import chalk from 'chalk'
 import { groupByPlatform, type SourceFile } from './syntax/SourceFile.js'
 import { Logger } from './Logger.js'
@@ -148,6 +148,7 @@ export async function runNitrogen({ baseDirectory, outputDirectory }: NitrogenOp
     android: [],
   }
   const filesAfter: string[] = []
+  const writtenFiles: WrittenFiles = new Map()
   const generatedSources: SourceFile[] = []
   const specFiles: HybridClassSpecFile[] = []
   const hybridClasses: HybridClassManifestEntry[] = []
@@ -238,7 +239,7 @@ export async function runNitrogen({ baseDirectory, outputDirectory }: NitrogenOp
           // Write the actual files for this specific platform.
           for (const file of files) {
             const basePath = path.join(outputDirectory, file.platform, file.language)
-            const actualPath = await writeFile(basePath, file)
+            const actualPath = await writeFile(basePath, file, { files: writtenFiles, owner: typeName })
             filesAfter.push(actualPath)
           }
         }
