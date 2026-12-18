@@ -21,6 +21,18 @@ add_library(NitroModules SHARED
 
 # Specifies a path to native header files.
 target_compile_features(NitroModules PUBLIC cxx_std_20)
+# React Native's headers include folly, and react-android ships folly without folly-config.h.
+# These are the flags Nitrogen sets for every Nitro module.
+target_compile_definitions(NitroModules PRIVATE
+  FOLLY_NO_CONFIG=1
+  FOLLY_HAVE_CLOCK_GETTIME=1
+  FOLLY_USE_LIBCPP=1
+  FOLLY_CFG_NO_COROUTINES=1
+  FOLLY_MOBILE=1
+  FOLLY_HAVE_RECVMMSG=1
+  FOLLY_HAVE_PTHREAD=1
+  FOLLY_HAVE_XSI_STRERROR_R=1
+)
 target_include_directories(NitroModules PRIVATE
   # Shared Nitro Core public headers
   ../cpp/core/include
