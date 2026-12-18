@@ -37,7 +37,7 @@ class OwningArrayBuffer final : public jsi::MutableBuffer {
 public:
   OwningArrayBuffer(size_t size) {
     assert(size > 0 && "Use EmptyArrayBuffer for zero-length buffers.");
-#if __cpp_lib_smart_ptr_for_overwrite >= 202002L
+#if defined(__cpp_lib_smart_ptr_for_overwrite) && __cpp_lib_smart_ptr_for_overwrite >= 202002L
     _data = std::make_unique_for_overwrite<uint8_t[]>(size);
 #else
     // Fallback when the feature-test macro is missing: libc++ 15 lacks
