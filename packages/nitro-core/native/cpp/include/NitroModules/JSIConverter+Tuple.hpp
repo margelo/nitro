@@ -6,6 +6,8 @@
 
 #include <NitroModules/JSIConverter.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
+#include <NitroModules/detail/JSICompat.hpp>
+#include <array>
 #include <jsi/jsi.h>
 #include <memory>
 #include <tuple>
@@ -34,9 +36,7 @@ struct JSIConverter<std::tuple<Types...>> final {
   static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::tuple<Types...>& tuple)
     requires(JSIEncodable<const Types&> && ...)
   {
-    jsi::Array array(runtime, 0);
-    copyTupleItemsToArray(runtime, array, tuple, std::index_sequence_for<Types...>{});
-    return array;
+    return copyTupleItemsToArray(runtime, tuple, std::index_sequence_for<Types...>{});
   }
 
   static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value)
@@ -69,11 +69,11 @@ private:
   }
 
   template <std::size_t... Is>
-  static inline void copyTupleItemsToArray(jsi::Runtime& runtime, jsi::Array& array, const std::tuple<Types...>& tuple,
-                                           std::index_sequence<Is...>) {
-    // Append all items with a single push(...), which is much faster than setValueAtIndex(...) on a pre-sized array.
-    array.push(runtime,
-               {JSIConverter<std::remove_cvref_t<std::tuple_element_t<Is, std::tuple<Types...>>>>::toJSI(runtime, std::get<Is>(tuple))...});
+  static inline jsi::Array copyTupleItemsToArray(jsi::Runtime& runtime, const std::tuple<Types...>& tuple, std::index_sequence<Is...>) {
+    // Create the array from all items at once, which uses a single push(...) where JSI supports it.
+    std::array<jsi::Value, sizeof...(Types)> values{
+        JSIConverter<std::remove_cvref_t<std::tuple_element_t<Is, std::tuple<Types...>>>>::toJSI(runtime, std::get<Is>(tuple))...};
+    return detail::createJSArray(runtime, values.data(), values.size());
   }
 
   template <typename T>
