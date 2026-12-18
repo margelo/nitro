@@ -435,6 +435,10 @@ abstract class HybridTestObjectSwiftKotlinSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun bouncePowertrainOrNull(value: Variant_NullType_Powertrain): Variant_NullType_Powertrain
+
+  @DoNotStrip
+  @Keep
   abstract fun calculateFibonacciSync(value: Double): Long
 
   @DoNotStrip

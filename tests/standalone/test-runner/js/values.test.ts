@@ -788,6 +788,22 @@ export const cases = {
       }
     },
   }),
+  ...namedCases('String-union enum or null', {
+    'bouncePowertrainOrNull(...) bounces null': () => {
+      const testObject = new TestObjectSwiftKotlin()
+
+      expect(testObject.bouncePowertrainOrNull(null)).to.equal(null)
+    },
+
+    'bouncePowertrainOrNull(...) bounces every member': () => {
+      const testObject = new TestObjectSwiftKotlin()
+      const powertrains: Powertrain[] = ['electric', 'gas', 'hybrid']
+
+      for (const powertrain of powertrains) {
+        expect(testObject.bouncePowertrainOrNull(powertrain), powertrain).to.equal(powertrain)
+      }
+    },
+  }),
   ...casesForTestObjects('Optional properties reject null', {
     'optionalString setter throws for null': (testObject) => {
       expect(() => {

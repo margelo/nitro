@@ -410,6 +410,10 @@ class HybridTestObjectKotlin : HybridTestObjectSwiftKotlinSpec() {
     return value.stringValue
   }
 
+  override fun bouncePowertrainOrNull(value: Variant_NullType_Powertrain): Variant_NullType_Powertrain {
+    return value
+  }
+
   override fun bounceMap(map: Map<String, Variant_Boolean_Double>): Map<String, Variant_Boolean_Double> {
     return map
   }

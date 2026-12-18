@@ -340,7 +340,12 @@ export function createType(
           )
         }
         const typename = symbol.getEscapedName()
-        return new EnumType(typename, type, getHybridObjectNitroModuleConfig(type) ?? NitroConfig.current)
+        const enumType = new EnumType(typename, type, getHybridObjectNitroModuleConfig(type) ?? NitroConfig.current)
+        // Keep `null` in `Mode | null`, the same way `number | null` becomes a variant.
+        const nullType = type.getUnionTypes().find((t) => t.isNull())
+        if (nullType == null) return enumType
+        const variants = [createType(target, nullType, false, undefined), enumType].toSorted(compareLooselyness)
+        return new VariantType(variants, type.getAliasSymbol()?.getName())
       } else {
         // It consists of different types - that means it's a variant!
         const unionConstituents = getUnionConstituents(type, typeNode)

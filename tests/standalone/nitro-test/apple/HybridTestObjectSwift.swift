@@ -555,6 +555,10 @@ class HybridTestObjectSwift: HybridTestObjectSwiftKotlinSpec {
     return value.stringValue
   }
 
+  func bouncePowertrainOrNull(value: Variant_NullType_Powertrain) throws -> Variant_NullType_Powertrain {
+    return value
+  }
+
   func bounceMap(map: [String: Variant_Bool_Double]) throws -> [String: Variant_Bool_Double] {
     return map
   }
