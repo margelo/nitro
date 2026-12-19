@@ -9,7 +9,7 @@
 #define NitroDefines_h
 
 // Sets the version of the native Nitro core library
-#define NITRO_VERSION "1.0.0-alpha.0"
+#define NITRO_VERSION "1.0.0-nightly.145.g8bde43445887"
 
 // Sets whether to use debug or optimized production build flags
 #ifdef DEBUG
