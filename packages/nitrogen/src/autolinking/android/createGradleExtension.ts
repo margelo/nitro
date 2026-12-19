@@ -12,6 +12,8 @@ ${createFileMetadataString(name)}
 // Resolve beside this script so custom Nitrogen output directories work too.
 def nitrogenDirectory = buildscript.sourceFile.parentFile
 android.sourceSets.main.java.srcDirs += [new File(nitrogenDirectory, 'kotlin')]
+// AGP 9's built-in Kotlin only compiles kotlin.srcDirs, not extra java.srcDirs.
+android.sourceSets.main.kotlin.srcDirs += [new File(nitrogenDirectory, 'kotlin')]
 
 `.trim()
   return {
