@@ -36,17 +36,14 @@ SharedGlobalRef<T> makeSharedGlobalRef(jni::global_ref<T>&& reference) {
 }
 
 /**
- * Runs the given function, and attaches this thread to the JVM for it only if it is not attached yet.
+ * Runs the given function with the application classloader, attaching this thread to the JVM for it if needed.
  * Use this only where the JS engine picks the thread, e.g. when its GC destroys a pending Promise.
  */
 template <typename Function>
 void runAttached(Function&& function) {
-  if (jni::detail::currentOrNull() != nullptr) {
-    function();
-  } else {
-    // A thread the JVM did not create only sees app classes through the application classloader.
-    jni::ThreadScope::WithClassLoader(std::forward<Function>(function));
-  }
+  // A JS engine thread can already be attached to the JVM without the application classloader.
+  // WithClassLoader only calls the function directly on threads that entered from Java.
+  jni::ThreadScope::WithClassLoader(std::forward<Function>(function));
 }
 
 } // namespace margelo::nitro
