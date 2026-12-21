@@ -1,5 +1,6 @@
 #pragma once
 
+#include <NitroModules/detail/JSICompat.hpp>
 #include <array>
 #include <jsi/jsi.h>
 #include <vector>
@@ -11,9 +12,8 @@ namespace jsi = facebook::jsi;
 /** Convert each element and append all values with one push, using stack storage for small arrays. */
 template <typename Convert>
 jsi::Array createJSIArray(jsi::Runtime& runtime, size_t size, Convert convert) {
-  jsi::Array result(runtime, 0);
   if (size == 0) {
-    return result;
+    return jsi::Array(runtime, 0);
   }
   constexpr size_t inlineCapacity = 8;
   if (size <= inlineCapacity) {
@@ -21,17 +21,14 @@ jsi::Array createJSIArray(jsi::Runtime& runtime, size_t size, Convert convert) {
     for (size_t i = 0; i < size; ++i) {
       values[i] = convert(i);
     }
-    // A const pointer selects the buffer overload instead of the variadic push overload.
-    result.push(runtime, static_cast<const jsi::Value*>(values.data()), size);
-    return result;
+    return detail::createJSArray(runtime, values.data(), size);
   }
   std::vector<jsi::Value> values;
   values.reserve(size);
   for (size_t i = 0; i < size; ++i) {
     values.emplace_back(convert(i));
   }
-  result.push(runtime, static_cast<const jsi::Value*>(values.data()), size);
-  return result;
+  return detail::createJSArray(runtime, values.data(), size);
 }
 
 /** Accept empty arrays; check only the first element to keep union selection inexpensive. */

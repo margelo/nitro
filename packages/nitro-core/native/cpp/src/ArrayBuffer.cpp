@@ -9,6 +9,7 @@
 #include <NitroModules/BorrowingReference.hpp>
 #include <NitroModules/Dispatcher.hpp>
 #include <NitroModules/NitroDefines.hpp>
+#include <NitroModules/detail/JSICompat.hpp>
 #include <cassert>
 #include <cstring>
 #include <functional>
@@ -254,7 +255,7 @@ NativeArrayBuffer JSArrayBuffer::asOwning() const {
     throw std::runtime_error("Cannot escape JSArrayBuffer - the jsi::Function has already been deleted!");
   }
 
-  if (auto mutableBuffer = _jsReference->tryGetMutableBuffer(_runtime)) {
+  if (auto mutableBuffer = detail::tryGetMutableBuffer(_runtime, *_jsReference)) {
     // We can simply downcast
     return mutableBuffer;
   } else {
