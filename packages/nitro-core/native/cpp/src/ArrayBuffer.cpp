@@ -34,8 +34,10 @@ public:
 
 class OwningArrayBuffer final : public jsi::MutableBuffer {
 public:
-  OwningArrayBuffer(size_t size) : _data(new uint8_t[size]), _size(size) {
+  OwningArrayBuffer(size_t size) {
     assert(size > 0 && "Use EmptyArrayBuffer for zero-length buffers.");
+    _data.reset(new uint8_t[size]);
+    _size = size;
   }
   OwningArrayBuffer(const OwningArrayBuffer&) = delete;
   OwningArrayBuffer(OwningArrayBuffer&&) = delete;
