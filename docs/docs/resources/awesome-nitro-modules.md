@@ -19,6 +19,8 @@ Libraries built with React Native Nitro Modules.
 A curated collection of community-built Nitro Modules, including production React Native libraries powered by Nitro, Nitrogen, and type-safe
 JSI bindings.
 
+For a more comprehensive list of packages using Nitro Modules, check out the [React Native Directory listing](https://reactnative.directory/packages?nitroModule=true).
+
 > **Want to add your module?** PRs are welcome!
 
 ## Published Modules
