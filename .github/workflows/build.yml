@@ -12,10 +12,12 @@ on:
       - '.github/workflows/build.yml'
       - '.github/workflows/performance.yml'
       - '.github/workflows/performance-report.yml'
+      - '.gitmodules'
       - 'packages/nitro-core/**'
       - 'packages/nitrogen/**'
       - 'packages/react-native-nitro-modules/**'
       - 'tests/react-native/apps/**'
+      - 'tests/standalone/hermes/hermes'
       - 'config/**'
       - 'scripts/core-package.mjs'
       - 'scripts/sync-core.mjs'
@@ -29,6 +31,25 @@ permissions:
   contents: read
 
 jobs:
+  clang-15:
+    name: Compile nitro-core with Clang 15 and libc++ 15
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.ref || github.sha }}
+          submodules: true
+      - name: Install Clang 15 and libc++ 15
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang-15 libc++-15-dev libc++abi-15-dev
+      - name: Compile all shared C++ sources
+        run: |
+          clang++-15 -std=c++20 -stdlib=libc++ -c \
+            -Ipackages/nitro-core/native/cpp/include \
+            -Itests/standalone/hermes/hermes/API/jsi \
+            packages/nitro-core/native/cpp/src/*.cpp
+
   build:
     runs-on: ubuntu-latest
     steps:

@@ -13,6 +13,7 @@
 #include <cstring>
 #include <functional>
 #include <jsi/jsi.h>
+#include <memory>
 #include <span>
 #include <thread>
 #include <utility>
@@ -33,10 +34,8 @@ public:
 
 class OwningArrayBuffer final : public jsi::MutableBuffer {
 public:
-  OwningArrayBuffer(size_t size) {
+  OwningArrayBuffer(size_t size) : _data(new uint8_t[size]), _size(size) {
     assert(size > 0 && "Use EmptyArrayBuffer for zero-length buffers.");
-    _data = std::make_unique_for_overwrite<uint8_t[]>(size);
-    _size = size;
   }
   OwningArrayBuffer(const OwningArrayBuffer&) = delete;
   OwningArrayBuffer(OwningArrayBuffer&&) = delete;
