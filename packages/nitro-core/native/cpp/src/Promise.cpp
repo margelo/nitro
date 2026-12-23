@@ -35,7 +35,12 @@ Promise<void>::State::~State() {
     Logger::log(LogLevel::Warning, "Promise", "Promise<void> was destroyed while it's still pending - it's now dangling!");
     error = makeException("Timeouted! Promise<void> was destroyed in native.");
     for (const auto& listener : onRejectedListeners) {
-      listener(error);
+      try {
+        listener(error);
+      } catch (...) {
+        // Throwing from a destructor calls std::terminate and skips the other listeners.
+        GlobalErrorHandler::reportError(ErrorSource::NativeCallback, std::current_exception());
+      }
     }
   }
 }
