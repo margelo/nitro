@@ -77,7 +77,7 @@ function getCallbackCallSignature(callback: TSMorphType): Signature {
  * Note that `null` is a separate type in Nitro (`NullType`) - only `undefined`
  * (or a `?`) makes a type optional.
  */
-function isOptionalType(type: TSMorphType): boolean {
+export function isOptionalType(type: TSMorphType): boolean {
   return type.getUnionTypes().some((t) => t.isUndefined())
 }
 
