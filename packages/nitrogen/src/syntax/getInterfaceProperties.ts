@@ -1,6 +1,6 @@
 import { Node, type ts, type Type } from 'ts-morph'
 import type { NamedType } from './types/Type.js'
-import { createNamedType, type TypeParsingTarget } from './createType.js'
+import { createNamedType, isOptionalType, type TypeParsingTarget } from './createType.js'
 
 export function getInterfaceProperties(target: TypeParsingTarget, interfaceType: Type<ts.ObjectType>): NamedType[] {
   const symbol = interfaceType.getAliasSymbol() ?? interfaceType.getSymbol()
@@ -23,7 +23,7 @@ export function getInterfaceProperties(target: TypeParsingTarget, interfaceType:
       target,
       prop.getName(),
       propType,
-      prop.isOptional() || propType.isNullable(),
+      prop.isOptional() || isOptionalType(propType),
       propDeclaration?.getTypeNode()
     )
     return refType
