@@ -4,6 +4,7 @@
 
 #pragma once
 
+#include <NitroModules/GlobalErrorHandler.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/NitroLogger.hpp>
 #include <NitroModules/NitroTypeInfo.hpp>
@@ -155,7 +156,12 @@ private:
         result = makeException(std::string("Timeouted! ") + typeName + " was destroyed in native.");
         const TError& error = std::get<TError>(result);
         for (const auto& listener : onRejectedListeners) {
-          listener(error);
+          try {
+            listener(error);
+          } catch (...) {
+            // Throwing from a destructor calls std::terminate and skips the other listeners.
+            GlobalErrorHandler::reportError(ErrorSource::NativeCallback, std::current_exception());
+          }
         }
       }
     }
