@@ -14,6 +14,8 @@ export * from '#nitro/SomeExternalObjectChild'
   implementation: { className: 'HybridSomeExternalObjectChild' },
 })
 export declare class SomeExternalObjectChild extends SomeExternalObject {
-  constructor()
+  // The Swift bridge passes this callback as a C++ value, so it must not
+  // import NitroModules publicly for it.
+  constructor(numberCallback?: (value: number) => void)
   readonly childValue: number
 }

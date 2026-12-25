@@ -14,6 +14,10 @@
 #include <NitroTest/private/JHybridSomeExternalObjectChildSpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroTest/private/JCallback_void_double.hpp>
+#include <NitroModules/JNIConverter+Callback.hpp>
+#include <NitroModules/JNIConverter+Optional.hpp>
+#include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroTest/private/JHybridSomeExternalObjectChildSpec.hpp>
 #include <memory>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
@@ -73,7 +77,7 @@ namespace margelo::nitro::test {
 
   public:
     // Constructor and static members
-    static std::shared_ptr<JHybridSomeExternalObjectChildSpec> constructor();
+    static std::shared_ptr<JHybridSomeExternalObjectChildSpec> constructor(const jni::local_ref<JOptional<JCallback<margelo::nitro::test::JCallback_void_double::JavaPart>>>& numberCallback);
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {

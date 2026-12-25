@@ -11,6 +11,7 @@ import androidx.annotation.Keep
 import com.facebook.jni.HybridData
 import com.facebook.proguard.annotations.DoNotStrip
 import dalvik.annotation.optimization.FastNative
+import com.margelo.nitro.core.Callback
 import com.margelo.nitro.test.HybridSomeExternalObjectChild
 import com.margelo.nitro.test.external.HybridSomeExternalObjectSpec
 import com.margelo.nitro.core.HybridObject
@@ -65,7 +66,7 @@ abstract class HybridSomeExternalObjectChildSpec: com.margelo.nitro.test.externa
 
     // Static Methods
     /** Creates an instance for JavaScript's `new SomeExternalObjectChild(...)`. */
-    fun constructor(): HybridSomeExternalObjectChild
+    fun constructor(numberCallback: Callback<(value: Double) -> Unit>?): HybridSomeExternalObjectChild
   }
 
   protected companion object Bridge {
@@ -78,8 +79,8 @@ abstract class HybridSomeExternalObjectChildSpec: com.margelo.nitro.test.externa
     @JvmStatic
     @DoNotStrip
     @Keep
-    private fun constructor_cxx(): HybridSomeExternalObjectChildSpec {
-      return HybridSomeExternalObjectChild.constructor()
+    private fun constructor_cxx(numberCallback: Callback<(value: Double) -> Unit>?): HybridSomeExternalObjectChildSpec {
+      return HybridSomeExternalObjectChild.constructor(numberCallback)
     }
   }
 }

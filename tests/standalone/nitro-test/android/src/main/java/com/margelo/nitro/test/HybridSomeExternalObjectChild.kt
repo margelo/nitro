@@ -5,7 +5,13 @@ import com.margelo.nitro.test.external.OptionalPrimitivesHolder
 
 class HybridSomeExternalObjectChild : HybridSomeExternalObjectChildSpec() {
   companion object : HybridSomeExternalObjectChildSpec.Companion {
-    override fun constructor(): HybridSomeExternalObjectChild = HybridSomeExternalObjectChild()
+    override fun constructor(numberCallback: Callback<(value: Double) -> Unit>?): HybridSomeExternalObjectChild {
+      val child = HybridSomeExternalObjectChild()
+      if (numberCallback != null) {
+        child.numberCallback = numberCallback
+      }
+      return child
+    }
   }
 
   override var numberCallback: Callback<(value: Double) -> Unit> = Callback.native { _ -> }

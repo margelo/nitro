@@ -258,7 +258,7 @@ ${swiftMemberAccess} override func getCxxPart() -> bridge.${getHybridObjectBridg
     },
     ...getSwiftImports(type.baseTypes, 'public'),
     ...getSwiftImports([...spec.methods, ...spec.properties, ...spec.staticMethods, ...spec.staticProperties], 'internal'),
-    ...(spec.constructor?.getRequiredImports('swift') ?? []),
+    ...getSwiftImports(spec.constructor == null ? [] : [spec.constructor], 'internal'),
     ...swiftRequiredImports,
     ...conformanceImports,
   ])
