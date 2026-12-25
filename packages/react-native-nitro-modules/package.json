@@ -1,6 +1,6 @@
 {
   "name": "react-native-nitro-modules",
-  "version": "0.37.1",
+  "version": "1.0.0-alpha.0",
   "description": "Fast, type-safe native modules for React Native with statically compiled JSI bindings.",
   "main": "lib/commonjs/index",
   "module": "lib/module/index",
@@ -9,20 +9,23 @@
   "source": "src/index",
   "files": [
     "src",
-    "!src/__tests__",
     "react-native.config.js",
-    "lib",
+    "lib/commonjs",
+    "lib/module",
+    "lib/typescript",
     "android/build.gradle",
     "android/gradle.properties",
     "android/fix-prefab.gradle",
     "android/CMakeLists.txt",
     "android/src/",
-    "ios/",
+    "android/core/",
+    "apple/",
     "cpp/",
-    "app.plugin.js",
-    "*.podspec",
-    "nitro_pod_utils.rb",
-    "README.md"
+    "include/",
+    "Package.swift",
+    "README.md",
+    "NitroModules.podspec",
+    "LICENSE"
   ],
   "keywords": [
     "react-native",
@@ -47,7 +50,8 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/margelo/nitro.git"
+    "url": "git+https://github.com/margelo/nitro.git",
+    "directory": "packages/react-native-nitro-modules"
   },
   "author": "Marc Rousavy <me@mrousavy.com> (https://github.com/mrousavy)",
   "license": "MIT",
@@ -59,29 +63,25 @@
     "registry": "https://registry.npmjs.org/"
   },
   "scripts": {
-    "write-native-version": "version=$(node -p \"require('./package.json').version\") && sed -i '' \"s/#define NITRO_VERSION \\\".*\\\"/#define NITRO_VERSION \\\"$version\\\"/\" ./cpp/utils/NitroDefines.hpp",
-    "postversion": "bun run write-native-version",
-    "build": "rm -rf lib && bun typecheck && bob build",
+    "build": "bun sync-core && rm -rf lib && bun typecheck && bob build",
     "typecheck": "tsc --noEmit",
-    "lint": "eslint \"**/*.{js,ts,tsx}\" --fix",
-    "lint-ci": "eslint \"**/*.{js,ts,tsx}\" -f @jamesacarr/github-actions --max-warnings 0",
-    "test": "jest",
+    "lint": "eslint --config ../../config/eslint.config.mjs \"**/*.{js,ts,tsx}\" --fix",
+    "lint-ci": "eslint --config ../../config/eslint.config.mjs \"**/*.{js,ts,tsx}\" -f @jamesacarr/github-actions --max-warnings 0",
     "clean": "rm -rf android/build node_modules/**/android/build lib",
-    "release": "release-it"
+    "release": "bun --filter @nitro/scripts release",
+    "sync-core": "bun --filter @nitro/scripts sync-core",
+    "prepack": "bun --filter @nitro/scripts check-versions 1>&2 && bun --filter nitro-core build 1>&2 && bun run build 1>&2 && bun sync-core --check 1>&2"
   },
   "devDependencies": {
-    "@types/jest": "*",
-    "@types/react": "^19.2.15",
-    "jest": "*",
-    "@react-native/jest-preset": "0.85.3",
-    "react": "19.2.3",
-    "react-native": "0.85.3",
+    "@types/react": "^19.3.0",
+    "react": "19.3.0",
+    "react-native": "0.88.0",
     "react-native-builder-bob": "^0.41.0",
-    "react-native-worklets": "^0.9.1"
+    "react-native-worklets": "^0.13.0"
   },
   "peerDependencies": {
     "react": "*",
-    "react-native": "*"
+    "react-native": ">=0.88.0"
   },
   "codegenConfig": {
     "name": "NitroModulesSpec",
@@ -89,26 +89,11 @@
     "jsSrcsDir": "./src",
     "android": {
       "javaPackageName": "com.margelo.nitro"
-    }
-  },
-  "jest": {
-    "preset": "@react-native/jest-preset",
-    "modulePathIgnorePatterns": [
-      "<rootDir>/example/node_modules",
-      "<rootDir>/lib/"
-    ]
-  },
-  "release-it": {
-    "npm": {
-      "publish": true
     },
-    "git": false,
-    "github": {
-      "release": false
-    },
-    "hooks": {
-      "before:init": "bun typecheck && bun lint",
-      "after:bump": "bun run build"
+    "ios": {
+      "modulesProvider": {
+        "NitroModules": "NativeNitroModules"
+      }
     }
   },
   "react-native-builder-bob": {
@@ -125,5 +110,11 @@
         }
       ]
     ]
+  },
+  "dependencies": {
+    "nitro-core": "1.0.0-alpha.0"
+  },
+  "swiftpmConfig": {
+    "name": "NitroModules"
   }
 }

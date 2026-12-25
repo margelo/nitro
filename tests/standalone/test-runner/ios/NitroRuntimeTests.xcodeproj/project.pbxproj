@@ -1,0 +1,226 @@
+// !$*UTF8*$!
+{
+	"classes" = {
+	};
+	"objectVersion" = "77";
+	"archiveVersion" = "1";
+	"objects" = {
+		"A3100000000000000000001A" = {
+			"isa" = "PBXFileReference";
+			"path" = "../build/runtime-test-skips.json";
+			"lastKnownFileType" = "text.json";
+			"sourceTree" = "<group>";
+		};
+		"A3100000000000000000001B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A3100000000000000000001A";
+		};
+		"E9FAC86F09E7E697F4EC48A4" = {
+			"isa" = "XCSwiftPackageProductDependency";
+			"package" = "01960F0288B41626470E79EC";
+			"productName" = "NitroTestRunnerBridge";
+		};
+		"74BB83F8671E19014B8EAA57" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "107B3F486EB8308BCC5A0D11";
+		};
+		"5112FE4528A424FA5573A38C" = {
+			"isa" = "XCConfigurationList";
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Debug";
+			"buildConfigurations" = (
+				"ED825C0D9A9099F011C42A6B",
+				"CD715C4C202A7195BAA73F86",
+			);
+		};
+		"8C596FAF64219ECB904B4B58" = {
+			"path" = "../build/runtime-tests.js";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.javascript";
+			"sourceTree" = "<group>";
+		};
+		"C7B626903A49721DF1C7A9A0" = {
+			"isa" = "PBXBuildFile";
+			"productRef" = "E9FAC86F09E7E697F4EC48A4";
+		};
+		"BD7ABD422F87ECBD09215C89" = {
+			"path" = "NitroRuntimeTests.xctest";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "wrapper.cfbundle";
+			"sourceTree" = "BUILT_PRODUCTS_DIR";
+		};
+		"740C30D7771F0A04BF796BF9" = {
+			"isa" = "PBXResourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"FE7FE366CCF7920C3DC7424B",
+				"74BB83F8671E19014B8EAA57",
+				"A3100000000000000000001B",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"FE7FE366CCF7920C3DC7424B" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "8C596FAF64219ECB904B4B58";
+		};
+		"6F7199ED7B63CDA338A0FB82" = {
+			"isa" = "PBXGroup";
+			"name" = "Products";
+			"sourceTree" = "<group>";
+			"children" = (
+				"BD7ABD422F87ECBD09215C89",
+			);
+		};
+		"244210E48437B6556980A702" = {
+			"buildConfigurationList" = "3F4E3252342126A3569A588E";
+			"packageReferences" = (
+				"01960F0288B41626470E79EC",
+			);
+			"targets" = (
+				"75E1957B85157B2788675914",
+			);
+			"developmentRegion" = "en";
+			"knownRegions" = (
+				"en",
+				"Base",
+			);
+			"isa" = "PBXProject";
+			"productRefGroup" = "6F7199ED7B63CDA338A0FB82";
+			"projectDirPath" = "";
+			"attributes" = {
+				"LastUpgradeCheck" = "2600";
+			};
+			"preferredProjectObjectVersion" = "77";
+			"projectRoot" = "";
+			"mainGroup" = "AA0596BBDB4DCC95D5D4F10C";
+		};
+		"01960F0288B41626470E79EC" = {
+			"isa" = "XCLocalSwiftPackageReference";
+			"relativePath" = "../../../..";
+		};
+		"107B3F486EB8308BCC5A0D11" = {
+			"path" = "../build/runtime-tests.json";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.json";
+			"sourceTree" = "<group>";
+		};
+		"3F4E3252342126A3569A588E" = {
+			"isa" = "XCConfigurationList";
+			"defaultConfigurationIsVisible" = "0";
+			"defaultConfigurationName" = "Debug";
+			"buildConfigurations" = (
+				"184B519F8E1416CCE38CFFD7",
+				"A824290273A346217D9BE6F4",
+			);
+		};
+		"75E1957B85157B2788675914" = {
+			"dependencies" = (
+				"6AFB3AA230D6F3989B6D63F0",
+			);
+			"productType" = "com.apple.product-type.bundle.unit-test";
+			"productReference" = "BD7ABD422F87ECBD09215C89";
+			"buildConfigurationList" = "5112FE4528A424FA5573A38C";
+			"packageProductDependencies" = (
+				"E9FAC86F09E7E697F4EC48A4",
+			);
+			"productName" = "NitroRuntimeTests";
+			"isa" = "PBXNativeTarget";
+			"buildPhases" = (
+				"AFC224B989B4BEE8EA429681",
+				"D6DF078FA34572F57A6C7AF2",
+				"740C30D7771F0A04BF796BF9",
+			);
+			"name" = "NitroRuntimeTests";
+			"buildRules" = (
+			);
+		};
+		"A824290273A346217D9BE6F4" = {
+			"baseConfigurationReference" = "E295C7BE36E7AA2E66676164";
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"SWIFT_OPTIMIZATION_LEVEL" = "-O";
+			};
+			"name" = "Release";
+		};
+		"AFC224B989B4BEE8EA429681" = {
+			"isa" = "PBXSourcesBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"A51000000000000000000002",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"E295C7BE36E7AA2E66676164" = {
+			"path" = "RuntimeTests.xcconfig";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "text.xcconfig";
+			"sourceTree" = "<group>";
+		};
+		"AA0596BBDB4DCC95D5D4F10C" = {
+			"isa" = "PBXGroup";
+			"sourceTree" = "<group>";
+			"children" = (
+				"A51000000000000000000001",
+				"E295C7BE36E7AA2E66676164",
+				"8C596FAF64219ECB904B4B58",
+				"107B3F486EB8308BCC5A0D11",
+				"A3100000000000000000001A",
+				"6F7199ED7B63CDA338A0FB82",
+			);
+		};
+		"D6DF078FA34572F57A6C7AF2" = {
+			"isa" = "PBXFrameworksBuildPhase";
+			"buildActionMask" = "2147483647";
+			"files" = (
+				"C7B626903A49721DF1C7A9A0",
+			);
+			"runOnlyForDeploymentPostprocessing" = "0";
+		};
+		"184B519F8E1416CCE38CFFD7" = {
+			"baseConfigurationReference" = "E295C7BE36E7AA2E66676164";
+			"isa" = "XCBuildConfiguration";
+			"buildSettings" = {
+				"SWIFT_OPTIMIZATION_LEVEL" = "-Onone";
+				"SWIFT_ACTIVE_COMPILATION_CONDITIONS" = "DEBUG";
+			};
+			"name" = "Debug";
+		};
+		"ED825C0D9A9099F011C42A6B" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Debug";
+			"buildSettings" = {
+				"TEST_HOST" = "";
+				"PRODUCT_MODULE_NAME" = "NitroRuntimeTests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.margelo.nitro.tests.NitroRuntimeTests";
+				"BUNDLE_LOADER" = "";
+				"PRODUCT_NAME" = "NitroRuntimeTests";
+			};
+		};
+		"CD715C4C202A7195BAA73F86" = {
+			"isa" = "XCBuildConfiguration";
+			"name" = "Release";
+			"buildSettings" = {
+				"TEST_HOST" = "";
+				"PRODUCT_MODULE_NAME" = "NitroRuntimeTests";
+				"PRODUCT_BUNDLE_IDENTIFIER" = "com.margelo.nitro.tests.NitroRuntimeTests";
+				"BUNDLE_LOADER" = "";
+				"PRODUCT_NAME" = "NitroRuntimeTests";
+			};
+		};
+		"6AFB3AA230D6F3989B6D63F0" = {
+			"isa" = "PBXTargetDependency";
+			"productRef" = "E9FAC86F09E7E697F4EC48A4";
+		};
+		"A51000000000000000000001" = {
+			"path" = "Tests/RuntimeTests.swift";
+			"isa" = "PBXFileReference";
+			"lastKnownFileType" = "sourcecode.swift";
+			"sourceTree" = "<group>";
+		};
+		"A51000000000000000000002" = {
+			"isa" = "PBXBuildFile";
+			"fileRef" = "A51000000000000000000001";
+		};
+	};
+	"rootObject" = "244210E48437B6556980A702";
+}

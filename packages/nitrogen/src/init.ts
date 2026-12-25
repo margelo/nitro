@@ -1,3 +1,4 @@
+import { NITROGEN_VERSION } from './config/nitrogenVersion.js'
 import path from 'path'
 import { prettifyDirectory } from './prettifyDirectory.js'
 import fs from 'fs/promises'
@@ -7,14 +8,8 @@ import chalk from 'chalk'
 import { execSync } from 'child_process'
 import { randomUUID } from 'crypto'
 
-export async function initNewNitroModule(
-  baseDirectory: string,
-  moduleName: string,
-  ref: string = 'main'
-): Promise<void> {
-  Logger.info(
-    `⚙️  Creating new Nitro Module "${chalk.bold(moduleName)}" in ${chalk.underline(prettifyDirectory(baseDirectory))}...`
-  )
+export async function initNewNitroModule(baseDirectory: string, moduleName: string, ref: string = 'v1'): Promise<void> {
+  Logger.info(`⚙️  Creating new Nitro Module "${chalk.bold(moduleName)}" in ${chalk.underline(prettifyDirectory(baseDirectory))}...`)
 
   const directory = path.join(baseDirectory, moduleName)
   if (existsSync(directory)) {
@@ -26,13 +21,7 @@ export async function initNewNitroModule(
 
   await fs.mkdir(directory)
 
-  const modulePath = await downloadGitHubFolder(
-    'margelo',
-    'nitro',
-    ref,
-    'packages/template',
-    directory
-  )
+  const modulePath = await downloadGitHubFolder('margelo', 'nitro', ref, 'packages/template', directory)
   Logger.info(`🏗️  Constructing template...`)
 
   const cleanLibraryName = moduleName.replace('react-native-', '')
@@ -48,18 +37,18 @@ export async function initNewNitroModule(
   await replaceTemplate(modulePath, `cxxNamespace`, cxxNamespace)
   await replaceTemplate(modulePath, `androidNamespace`, cxxNamespace)
   await replaceTemplate(modulePath, `androidCxxLibName`, camelCaseName)
-  await replaceTemplate(modulePath, `iosModuleName`, camelCaseName)
+  await replaceTemplate(modulePath, `appleModuleName`, camelCaseName)
   await replaceTemplate(modulePath, `packageName`, moduleName)
   await replaceTemplate(modulePath, `packageDescription`, moduleName)
+  await replaceTemplate(modulePath, `nitroVersion`, NITROGEN_VERSION)
 
+  Logger.info(`🎉 Created Nitro Module "${chalk.bold(moduleName)}" in ${chalk.underline(prettifyDirectory(directory))}!`)
+  Logger.info(`👉 To install dependencies, use your package manager of choice (e.g. ${chalk.bold('npm install')})`)
   Logger.info(
-    `🎉 Created Nitro Module "${chalk.bold(moduleName)}" in ${chalk.underline(prettifyDirectory(directory))}!`
+    `👉 To create your first Hybrid Object, add a ${chalk.underline(`*.nitro.ts`)} file with ${chalk.bold('export declare class')} extending ${chalk.bold('HybridObject')} with platform decorators. Map ${chalk.bold('#nitro/*')} to ${chalk.underline('./nitrogen/generated/shared/javascript/*.cjs')} in your package.json ${chalk.bold('imports')} and run ${chalk.bold('npx nitrogen')}, which adds ${chalk.bold(`export * from '#nitro/YourClass'`)} to the spec. Then import from ${chalk.bold('./YourClass.nitro')}. Include ${chalk.underline('nitrogen/generated')} when publishing.`
   )
   Logger.info(
-    `👉 To install dependencies, use your package manager of choice (e.g. ${chalk.bold('npm install')})`
-  )
-  Logger.info(
-    `👉 To create your first Hybrid Object, add a ${chalk.underline(`*.nitro.ts`)} file, declare a TypeScript interface that extends ${chalk.bold('HybridObject<...>')}, and run ${chalk.bold('npx nitrogen')}.`
+    `👉 If your ${chalk.underline('tsconfig.json')} extends ${chalk.bold('@react-native/typescript-config')}, set ${chalk.bold('"resolvePackageJsonImports": true')} so TypeScript resolves ${chalk.bold('#nitro/*')} in your specs.`
   )
   Logger.info(
     `👉 To test your module in an app, create a new React Native app somewhere (e.g. in ${chalk.underline(`./${moduleName}/example`)}) and add ${chalk.bold(moduleName)} as a local dependency.`
@@ -75,13 +64,7 @@ async function isGitInstalled(): Promise<boolean> {
   }
 }
 
-async function downloadGitHubFolder(
-  owner: string,
-  repo: string,
-  branch: string,
-  folder: string,
-  outputPath: string
-): Promise<string> {
+async function downloadGitHubFolder(owner: string, repo: string, branch: string, folder: string, outputPath: string): Promise<string> {
   if (!isGitInstalled()) {
     console.error(
       `❌ ${chalk.bold('git')} is not installed or available in the current path! Make sure to install ${chalk.bold('git')} and try again.`
@@ -93,9 +76,7 @@ async function downloadGitHubFolder(
   Logger.info(`⏳ Cloning ${chalk.underline(repoUrl)}...`)
   const tempPath = randomUUID()
   const tempDir = path.join(outputPath, tempPath)
-  execSync(
-    `git clone --depth 1 --filter=blob:none -b ${branch} --quiet --sparse ${repoUrl} "${tempDir}"`
-  )
+  execSync(`git clone --depth 1 --filter=blob:none -b ${branch} --quiet --sparse ${repoUrl} "${tempDir}"`)
   const prettyOutputPath = prettifyDirectory(outputPath)
 
   const initialDir = process.cwd()
@@ -105,9 +86,7 @@ async function downloadGitHubFolder(
     Logger.debug(`⏳ Checking out ${chalk.underline(folder)}...`)
     execSync(`git sparse-checkout set ${folder}`)
 
-    Logger.debug(
-      `📁 Copying files from ${chalk.underline(`${prettyOutputPath}/${tempPath}`)} to ${chalk.underline(prettyOutputPath)}...`
-    )
+    Logger.debug(`📁 Copying files from ${chalk.underline(`${prettyOutputPath}/${tempPath}`)} to ${chalk.underline(prettyOutputPath)}...`)
     const sourcePath = path.join(tempDir, folder)
     await fs.mkdir(outputPath, { recursive: true })
     await copyFolder(sourcePath, outputPath)
@@ -117,9 +96,7 @@ async function downloadGitHubFolder(
     // change dir back to original
     process.chdir(initialDir)
 
-    Logger.debug(
-      `🗑️  Removing temporary folder ${chalk.underline(prettifyDirectory(tempDir))}...`
-    )
+    Logger.debug(`🗑️  Removing temporary folder ${chalk.underline(prettifyDirectory(tempDir))}...`)
     await fs.rm(tempDir, { recursive: true, force: true })
   }
 }
@@ -138,17 +115,10 @@ async function copyFolder(src: string, dest: string) {
   }
 }
 
-async function replaceTemplate(
-  dir: string,
-  templateName: string,
-  replacementValue: string
-): Promise<void> {
+async function replaceTemplate(dir: string, templateName: string, replacementValue: string): Promise<void> {
   const replaceInFile = async (filePath: string) => {
     const content = await fs.readFile(filePath, 'utf8')
-    const updatedContent = content.replaceAll(
-      `$$${templateName}$$`,
-      replacementValue
-    )
+    const updatedContent = content.replaceAll(`$$${templateName}$$`, replacementValue)
     if (content !== updatedContent) {
       await fs.writeFile(filePath, updatedContent, 'utf8')
     }

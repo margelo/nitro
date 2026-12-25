@@ -1,56 +1,67 @@
-import { NitroConfig } from '../../config/NitroConfig.js'
 import { capitalizeName, indent } from '../../utils.js'
-import { includeHeader } from '../c++/includeNitroHeader.js'
-import { getReferencedTypes } from '../getReferencedTypes.js'
-import { createFileMetadataString, isNotDuplicate } from '../helpers.js'
+import { createFileMetadataString } from '../helpers.js'
 import type { SourceFile } from '../SourceFile.js'
-import type { StructType } from '../types/StructType.js'
-import { KotlinCxxBridgedType } from './KotlinCxxBridgedType.js'
+import type { KotlinStructType } from './types/KotlinStructType.js'
+import { getImportsCode } from '../getImportCode.js'
+import { convertJniValue, getJniCode } from './types/KotlinType.js'
+import { getKotlinEqualityCode } from './getKotlinEqualityCode.js'
+import { getKotlinHashCode } from './getKotlinHashCode.js'
 
-interface BridgedProperty {
-  name: string
-  type: KotlinCxxBridgedType
-}
+export function createKotlinStruct(structType: KotlinStructType): SourceFile[] {
+  const publicType = structType.type
+  const packageName = structType.config.getAndroidPackage('java/kotlin')
 
-export function createKotlinStruct(structType: StructType): SourceFile[] {
-  const packageName = NitroConfig.current.getAndroidPackage('java/kotlin')
-
-  const bridgedProperties = structType.properties.map<BridgedProperty>((p) => ({
-    name: p.escapedName,
-    type: new KotlinCxxBridgedType(p),
-  }))
-  const properties = bridgedProperties
-    .map(({ name, type }) => {
+  const properties = publicType.properties
+    .map((p) => {
+      const type = p.getCode('kotlin', { context: 'property' })
       return `
 @DoNotStrip
 @Keep
-val ${name}: ${type.getTypeCode('kotlin', false)}
+val ${p.escapedName}: ${type}
 `.trim()
     })
     .join(',\n')
 
-  const cxxCreateFunctionParameters = bridgedProperties
-    .map(({ name, type }) => {
-      return `${name}: ${type.getTypeCode('kotlin', false)}`
+  const cxxCreateFunctionParameters = structType.properties
+    .map((p) => {
+      const type = p.getCode('kotlin', { context: 'parameter' })
+      return `${p.escapedName}: ${type}`
     })
     .join(', ')
-  const cxxCreateFunctionForward = bridgedProperties
-    .map((p) => p.name)
-    .join(', ')
+  const cxxCreateFunctionForward = structType.properties.map((property) => property.escapedName).join(', ')
+  const requiresJvmName = structType.properties.some((property) => property.requiresKotlinJvmName)
+  const fromCppAnnotations = ['@DoNotStrip', '@Keep', '@Suppress("unused")', '@JvmStatic']
+  if (requiresJvmName) {
+    fromCppAnnotations.push('@JvmName("fromCpp")')
+  }
+  const fromCppCode = `
+${fromCppAnnotations.join('\n')}
+private fun fromCpp(${cxxCreateFunctionParameters}): ${structType.structName} {
+  return ${structType.structName}(${cxxCreateFunctionForward})
+}
+`.trim()
 
-  const extraImports = structType.properties
-    .flatMap((t) => t.getRequiredImports('kotlin'))
-    .map((i) => `import ${i.name}`)
-    .filter(isNotDuplicate)
+  const kotlinPropertyImports = [...publicType.properties, ...structType.properties].flatMap((type) => type.getRequiredImports('kotlin'))
+  const extraImports = getImportsCode(kotlinPropertyImports)
 
-  const secondaryConstructor = createKotlinConstructor(structType)
-
-  const equalityComparators = structType.properties.map(
-    (p) => `Objects.deepEquals(this.${p.escapedName}, other.${p.escapedName})`
+  const equalityComparators = structType.properties.map((property) =>
+    getKotlinEqualityCode({ type: property, left: `this.${property.escapedName}`, right: `other.${property.escapedName}` })
   )
-  const propertiesList = structType.properties
-    .map((p) => p.escapedName)
-    .join(',\n')
+  const equalityCode = equalityComparators.join(`\n      && `)
+  const hashCodeStatements = structType.properties.map((property, index) => {
+    const hash = getKotlinHashCode({ type: property, value: `this.${property.escapedName}` })
+    if (structType.properties.length === 1) {
+      return `return ${hash}`
+    }
+    if (index === 0) {
+      return `var result = ${hash}`
+    }
+    return `result = 31 * result + ${hash}`
+  })
+  if (structType.properties.length > 1) {
+    hashCodeStatements.push('return result')
+  }
+  const hashCodeBody = hashCodeStatements.join('\n')
 
   const code = `
 ${createFileMetadataString(`${structType.structName}.kt`)}
@@ -59,8 +70,7 @@ package ${packageName}
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
-${extraImports.join('\n')}
+${extraImports}
 
 /**
  * Represents the JavaScript object/struct "${structType.structName}".
@@ -70,193 +80,169 @@ ${extraImports.join('\n')}
 data class ${structType.structName}(
   ${indent(properties, '  ')}
 ) {
-  ${indent(secondaryConstructor, '  ')}
-
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is ${structType.structName}) return false
-    return ${equalityComparators.join(`\n      && `)}
+    return ${equalityCode}
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      ${indent(propertiesList, '      ')}
-    ).contentDeepHashCode()
+    ${indent(hashCodeBody, '    ')}
   }
 
   companion object {
     /**
      * Constructor called from C++
      */
-    @DoNotStrip
-    @Keep
-    @Suppress("unused")
-    @JvmStatic
-    private fun fromCpp(${cxxCreateFunctionParameters}): ${structType.structName} {
-      return ${structType.structName}(${cxxCreateFunctionForward})
-    }
+    ${indent(fromCppCode, '    ')}
   }
 }
   `.trim()
 
-  const cxxNamespace = NitroConfig.current.getCxxNamespace('c++')
-  const jniClassDescriptor = NitroConfig.current.getAndroidPackage(
-    'c++/jni',
-    structType.structName
+  const cxxNamespace = structType.config.getCxxNamespace('c++')
+  const jniClassDescriptor = structType.config.getAndroidPackage('c++/jni', structType.structName)
+  const propertyImports = structType.properties.flatMap((property) => property.getRequiredImports('c++'))
+  const declarationIncludes = getImportsCode(propertyImports, 'declaration')
+  const implementationIncludes = getImportsCode(
+    [{ language: 'c++', declaration: structType.config.getCxxHeader(`${structType.jniName}.hpp`, 'private') }, ...propertyImports],
+    'implementation'
   )
-  const jniStructInitializerBody = createJNIStructInitializer(structType)
-  const cppStructInitializerBody = createCppStructInitializer(
-    'value',
-    structType
+  const parameters = structType.properties.map((property) => {
+    const type = property.getCode('c++', { context: 'parameter' })
+    return `${type} ${property.escapedName}`
+  })
+  const parameterTypes = structType.properties.map((property) => getJniCode(property, { context: 'parameter' }))
+  const argumentsList = structType.properties.map((property) => convertJniValue(property, property.escapedName, 'to-jni'))
+  const getters = structType.properties.map((property) => {
+    const returnType = property.getCode('c++', { context: 'return' })
+    const signatureType = getJniCode(property, { context: 'property' })
+    const name = capitalizeName(property.escapedName)
+    const fieldResult = convertJniValue(property, 'getFieldValue(field)', 'from-jni')
+    return `
+${returnType} get${name}() const {
+  static const auto field = javaClassStatic()->getField<${signatureType}>("${property.escapedName}");
+  return ${fieldResult};
+}
+`.trim()
+  })
+  const jniClass = structType.getCode('c++', { context: 'type-argument', fullyQualified: true })
+  const nativeType = `jni::local_ref<${jniClass}>`
+  const propertyConverters = structType.properties.map((property) => {
+    const type = property.type.getCode('c++', { context: 'value', fullyQualified: true })
+    return { property: property, converter: `JSIConverter<${type}>` }
+  })
+  const fromJSIArguments = propertyConverters.map(
+    ({ property, converter }) =>
+      `${converter}::fromJSI(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "${property.name}")))`
   )
-  const imports = structType.properties
-    .flatMap((p) => getReferencedTypes(p))
-    .map((t) => new KotlinCxxBridgedType(t))
-    .flatMap((t) => t.getRequiredImports('c++'))
-  const includes = imports
-    .map((i) => includeHeader(i))
-    .filter(isNotDuplicate)
-    .sort()
+  const toJSIFields = propertyConverters.map(({ property, converter }) => {
+    const getter = `value->get${capitalizeName(property.escapedName)}()`
+    return `object.setProperty(runtime, PropNameIDCache::get(runtime, "${property.name}"), ${converter}::toJSI(runtime, ${getter}));`
+  })
+  const checks = propertyConverters.map(
+    ({ property, converter }) =>
+      `${converter}::canConvert(runtime, object.getProperty(runtime, PropNameIDCache::get(runtime, "${property.name}")))`
+  )
+  const jsiDeclaration = `
+namespace margelo::nitro {
 
+  namespace jni = facebook::jni;
+  namespace jsi = facebook::jsi;
+
+  template <>
+  struct JSIConverter<${nativeType}> {
+    static ${nativeType} fromJSI(jsi::Runtime& runtime, const jsi::Value& value);
+    static jsi::Value toJSI(jsi::Runtime& runtime, jni::alias_ref<${jniClass}> value);
+    static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
+  };
+
+} // namespace margelo::nitro
+`.trim()
+  const jsiImplementation = `
+namespace margelo::nitro {
+
+  ${nativeType} JSIConverter<${nativeType}>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+    auto object = value.asObject(runtime);
+    return ${jniClass}::create(${fromJSIArguments.join(', ')});
+  }
+
+  jsi::Value JSIConverter<${nativeType}>::toJSI(jsi::Runtime& runtime, jni::alias_ref<${jniClass}> value) {
+    jsi::Object object(runtime);
+    ${indent(toJSIFields.join('\n'), '    ')}
+    return object;
+  }
+
+  bool JSIConverter<${nativeType}>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+    if (!value.isObject()) return false;
+    auto object = value.getObject(runtime);
+    if (!isPlainObject(runtime, object)) return false;
+    return ${checks.join(' && ')};
+  }
+
+} // namespace margelo::nitro
+`.trim()
   const fbjniCode = `
-${createFileMetadataString(`J${structType.structName}.hpp`)}
+${createFileMetadataString(`${structType.jniName}.hpp`)}
 
 #pragma once
 
 #include <fbjni/fbjni.h>
-#include "${structType.declarationFile.name}"
-
-${includes.join('\n')}
+#include <NitroModules/JSIConverter.hpp>
+${declarationIncludes}
 
 namespace ${cxxNamespace} {
 
-  using namespace facebook;
+  namespace jni = facebook::jni;
 
-  /**
-   * The C++ JNI bridge between the C++ struct "${structType.structName}" and the Kotlin data class "${structType.structName}".
-   */
-  struct J${structType.structName} final: public jni::JavaClass<J${structType.structName}> {
-  public:
+  /** JNI access to the Kotlin data class ${structType.structName}. */
+  struct ${structType.jniName} final : public jni::JavaClass<${structType.jniName}> {
     static constexpr auto kJavaDescriptor = "L${jniClassDescriptor};";
 
-  public:
-    /**
-     * Convert this Java/Kotlin-based struct to the C++ struct ${structType.structName} by copying all values to C++.
-     */
-    [[maybe_unused]]
-    [[nodiscard]]
-    ${structType.structName} toCpp() const {
-      ${indent(jniStructInitializerBody, '      ')}
+    static jni::local_ref<${structType.jniName}> create(${parameters.join(', ')}) {
+      static const auto clazz = javaClassStatic();
+      static const auto create = clazz->getStaticMethod<${structType.jniName}(${parameterTypes.join(', ')})>("fromCpp");
+      return create(clazz, ${argumentsList.join(', ')});
     }
 
-  public:
-    /**
-     * Create a Java/Kotlin-based struct by copying all values from the given C++ struct to Java.
-     */
-    [[maybe_unused]]
-    static jni::local_ref<J${structType.structName}::javaobject> fromCpp(const ${structType.structName}& value) {
-      ${indent(cppStructInitializerBody, '      ')}
-    }
+    ${indent(getters.join('\n\n'), '    ')}
   };
 
 } // namespace ${cxxNamespace}
-  `.trim()
+
+${jsiDeclaration}
+`.trim()
+  const fbjniImplementationCode = `
+${createFileMetadataString(`${structType.jniName}.cpp`)}
+
+${implementationIncludes}
+#include <NitroModules/PropNameIDCache.hpp>
+#include <NitroModules/JSIHelpers.hpp>
+
+${jsiImplementation}
+`.trim()
 
   const files: SourceFile[] = []
   files.push({
     content: code,
     language: 'kotlin',
     name: `${structType.structName}.kt`,
-    subdirectory: NitroConfig.current.getAndroidPackageDirectory(),
+    subdirectory: structType.config.getAndroidPackageDirectory(),
     platform: 'android',
   })
   files.push({
     content: fbjniCode,
     language: 'c++',
-    name: `J${structType.structName}.hpp`,
+    name: `${structType.jniName}.hpp`,
+    headerVisibility: 'private',
+    subdirectory: [],
+    platform: 'android',
+  })
+  files.push({
+    content: fbjniImplementationCode,
+    language: 'c++',
+    name: `${structType.jniName}.cpp`,
     subdirectory: [],
     platform: 'android',
   })
   return files
-}
-
-function createKotlinConstructor(structType: StructType): string {
-  const bridgedProperties = structType.properties.map<BridgedProperty>((p) => ({
-    name: p.escapedName,
-    type: new KotlinCxxBridgedType(p),
-  }))
-  const needsSpecialHandling = bridgedProperties.some(
-    ({ type }) => type.needsSpecialHandling
-  )
-  if (needsSpecialHandling) {
-    const kotlinParams = structType.properties.map(
-      (p) => `${p.escapedName}: ${p.getCode('kotlin')}`
-    )
-    const paramsForward = bridgedProperties.map(({ name, type }) =>
-      type.parseFromKotlinToCpp(name, 'kotlin')
-    )
-    return `
-/**
- * Create a new instance of ${structType.structName} from Kotlin
- */
-constructor(${kotlinParams.join(', ')}):
-       this(${paramsForward.join(', ')})
-      `.trim()
-  } else {
-    return `/* primary constructor */`
-  }
-}
-
-function createJNIStructInitializer(structType: StructType): string {
-  const lines: string[] = ['static const auto clazz = javaClassStatic();']
-  for (const prop of structType.properties) {
-    const fieldName = `field${capitalizeName(prop.escapedName)}`
-    const jniType = new KotlinCxxBridgedType(prop)
-    const signatureType = jniType.getTypeCode('c++')
-    const valueType = jniType.asJniReferenceType('local')
-    lines.push(
-      `static const auto ${fieldName} = clazz->getField<${signatureType}>("${prop.escapedName}");`
-    )
-    lines.push(
-      `${valueType} ${prop.escapedName} = this->getFieldValue(${fieldName});`
-    )
-  }
-
-  const propsForward = structType.properties.map((p) => {
-    const bridged = new KotlinCxxBridgedType(p)
-    return bridged.parse(p.escapedName, 'kotlin', 'c++', 'c++')
-  })
-  lines.push(`return ${structType.structName}(`)
-  lines.push(`  ${indent(propsForward.join(',\n'), '  ')}`)
-  lines.push(`);`)
-  return lines.join('\n')
-}
-
-function createCppStructInitializer(
-  cppValueName: string,
-  structType: StructType
-): string {
-  const jniTypes = structType.properties
-    .map((p) => {
-      const bridge = new KotlinCxxBridgedType(p)
-      return bridge.asJniReferenceType('alias')
-    })
-    .join(', ')
-  const params = structType.properties
-    .map((p) => {
-      const name = `${cppValueName}.${p.escapedName}`
-      const bridge = new KotlinCxxBridgedType(p)
-      return bridge.parse(name, 'c++', 'kotlin', 'c++')
-    })
-    .join(',\n')
-
-  return `
-using JSignature = J${structType.structName}(${jniTypes});
-static const auto clazz = javaClassStatic();
-static const auto create = clazz->getStaticMethod<JSignature>("fromCpp");
-return create(
-  clazz,
-  ${indent(params, '  ')}
-);
-  `.trim()
 }

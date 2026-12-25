@@ -1,8 +1,7 @@
 ---
 ---
 
-import Tabs from '@theme/Tabs';
-import TabItem from '@theme/TabItem';
+import Tabs from '@theme/Tabs'; import TabItem from '@theme/TabItem';
 
 # Errors
 
@@ -14,12 +13,13 @@ Every method in a [Hybrid Object](../concepts/hybrid-objects) can throw an error
     class HybridMath : HybridMathSpec {
       func add(a: Double, b: Double) throws -> Double {
         if a < 0 || b < 0 {
-          throw RuntimeError.error(withMessage: "Value cannot be negative!")
+          throw RuntimeError("Value cannot be negative!")
         }
         return a + b
       }
     }
     ```
+
   </TabItem>
   <TabItem value="kotlin" label="Kotlin">
     ```kotlin title="HybridMath.kt"
@@ -32,6 +32,7 @@ Every method in a [Hybrid Object](../concepts/hybrid-objects) can throw an error
       }
     }
     ```
+
   </TabItem>
   <TabItem value="cpp" label="C++">
     ```cpp title="HybridMath.hpp"
@@ -44,7 +45,9 @@ Every method in a [Hybrid Object](../concepts/hybrid-objects) can throw an error
       }
     };
     ```
+
   </TabItem>
+
 </Tabs>
 
 Errors will be propagated upwards to JS and can be caught just like any other kind of error using `try`/`catch`:
@@ -62,16 +65,17 @@ Promises can also be rejected using error throwing syntax on the native side:
   <TabItem value="swift" label="Swift" default>
     ```swift title="HybridMath.swift"
     class HybridMath : HybridMathSpec {
-      func add(a: Double, b: Double) throws -> Promise<Double> {
-        return Promise.async {
+      func add(a: Double, b: Double) throws -> any Promise<Double> {
+        return .async {
           if a < 0 || b < 0 {
-            throw RuntimeError.error(withMessage: "Value cannot be negative!")
+            throw RuntimeError("Value cannot be negative!")
           }
           return a + b
         }
       }
     }
     ```
+
   </TabItem>
   <TabItem value="kotlin" label="Kotlin">
     ```kotlin title="HybridMath.kt"
@@ -86,11 +90,12 @@ Promises can also be rejected using error throwing syntax on the native side:
       }
     }
     ```
+
   </TabItem>
   <TabItem value="cpp" label="C++">
     ```cpp title="HybridMath.hpp"
     class HybridMath: public HybridMathSpec {
-      std::shared_ptr<Promise<double>> add(double a, double b) override {
+      Promise<double> add(double a, double b) override {
         return Promise<double>::async([=]() -> double {
           if (a < 0 || b < 0) {
             throw std::runtime_error("Value cannot be negative!");
@@ -100,7 +105,9 @@ Promises can also be rejected using error throwing syntax on the native side:
       }
     };
     ```
+
   </TabItem>
+
 </Tabs>
 
 Promise rejections are handled as usual using the `.catch`, or `await`/`catch` syntax in JS:

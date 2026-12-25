@@ -1,15 +1,16 @@
+cmake_minimum_required(VERSION 3.22.1)
 project(NitroModules)
-cmake_minimum_required(VERSION 3.9.0)
 
 set (CMAKE_VERBOSE_MAKEFILE ON)
-set (CMAKE_CXX_STANDARD 20)
 
 # Find all C++ files (shared and platform specifics)
-file(GLOB_RECURSE shared_files RELATIVE ${CMAKE_SOURCE_DIR}
-     "../cpp/**.cpp"
+file(GLOB shared_files CONFIGURE_DEPENDS
+     "../cpp/core/src/*.cpp"
+     "../cpp/src/*.cpp"
 )
-file(GLOB_RECURSE android_files RELATIVE ${CMAKE_SOURCE_DIR}
-     "src/main/cpp/**.cpp"
+file(GLOB android_files CONFIGURE_DEPENDS
+     "src/main/cpp/src/*.cpp"
+     "core/main/cpp/src/*.cpp"
 )
 
 # Create library "NitroModules" and add all C++ files to it
@@ -18,43 +19,26 @@ add_library(NitroModules SHARED
             ${android_files}
 )
 
-set(NITRO_SANITIZER "" CACHE STRING "Native sanitizer")
-if(NITRO_SANITIZER STREQUAL "address")
-  target_compile_options(NitroModules PUBLIC -fsanitize=address -fno-omit-frame-pointer)
-  set_target_properties(NitroModules PROPERTIES LINK_FLAGS "-fsanitize=address")
-elseif(NOT NITRO_SANITIZER STREQUAL "")
-  message(FATAL_ERROR "Unsupported NITRO_SANITIZER: ${NITRO_SANITIZER}")
-endif()
-
 # Specifies a path to native header files.
-include_directories(
-  # Shared C++ includes
-  ../cpp/core
-  ../cpp/entrypoint
-  ../cpp/jsi
-  ../cpp/platform
-  ../cpp/registry
-  ../cpp/prototype
-  ../cpp/test-object
-  ../cpp/templates
-  ../cpp/threading
-  ../cpp/turbomodule
-  ../cpp/utils
-  ../cpp/views
-  # Android-specific C++ includes
-  src/main/cpp/core
-  src/main/cpp/registry
+target_compile_features(NitroModules PUBLIC cxx_std_20)
+target_include_directories(NitroModules PRIVATE
+  # Shared Nitro Core public headers
+  ../cpp/core/include
+  # React Native C++ includes
+  ../include
   src/main/cpp/turbomodule
-  src/main/cpp/platform
-  src/main/cpp/threading
-  src/main/cpp/utils
   src/main/cpp/views
+  # Android-specific Nitro Core C++ includes
+  core/main/cpp
+  core/main/cpp/core
+  core/main/cpp/threading
+  core/main/cpp/utils
 )
 
 # Find required libraries
 find_library(LOG_LIB log)
-find_package(fbjni REQUIRED NitroConfig)
-find_package(ReactAndroid REQUIRED NitroConfig)
+find_package(fbjni REQUIRED CONFIG)
+find_package(ReactAndroid REQUIRED CONFIG)
 
 # Link all libraries together
 target_link_libraries(
@@ -63,18 +47,5 @@ target_link_libraries(
         android                                   # <-- Android JNI core
         fbjni::fbjni                              # <-- Facebook C++ JNI helpers
         ReactAndroid::jsi                         # <-- RN: JSI
+        ReactAndroid::reactnative                 # <-- RN: TurboModules
 )
-
-# Link react-native (different prefab between RN 0.75 and RN 0.76)
-if(ReactAndroid_VERSION_MINOR GREATER_EQUAL 76)
-    target_link_libraries(
-        NitroModules
-        ReactAndroid::reactnative                 # <-- RN: Native Modules umbrella prefab
-    )
-else()
-    target_link_libraries(
-        NitroModules
-        ReactAndroid::react_nativemodule_core     # <-- RN: TurboModules Core
-        ReactAndroid::turbomodulejsijni           # <-- RN: TurboModules utils (e.g. CallInvokerHolder)
-    )
-endif()

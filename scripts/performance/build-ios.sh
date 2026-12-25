@@ -2,13 +2,12 @@
 set -euo pipefail
 cd "${1:?Usage: build-ios.sh <checkout-root> [application-id]}"
 bun install --frozen-lockfile
-cd apps/benchmark
-bundle install
-bun pods
+cd tests/react-native/apps/benchmark
+bun spm
 cd ios
 xcodebuild \
   -derivedDataPath build-benchmark \
-  -workspace NitroBenchmark.xcworkspace \
+  -project NitroBenchmark.xcodeproj \
   -scheme NitroBenchmark \
   -configuration Release \
   -sdk iphonesimulator \

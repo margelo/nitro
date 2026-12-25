@@ -1,9 +1,7 @@
-#include <jni.h>
+#include <$$appleModuleName$$/private/$$androidCxxLibName$$OnLoad.hpp>
 #include <fbjni/fbjni.h>
-#include "$$androidCxxLibName$$OnLoad.hpp"
+#include <jni.h>
 
 JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM* vm, void*) {
-  return facebook::jni::initialize(vm, []() {
-    margelo::nitro::$$androidNamespace$$::registerAllNatives();
-  });
+  return facebook::jni::initialize(vm, []() { margelo::nitro::$$cxxNamespace$$::registerAllNatives(); });
 }

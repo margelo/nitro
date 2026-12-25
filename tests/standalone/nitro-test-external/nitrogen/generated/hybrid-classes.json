@@ -1,0 +1,71 @@
+{
+  "version": 2,
+  "classes": {
+    "Base": {
+      "android": {
+        "implementation": {
+          "className": "HybridBase"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridBase"
+        },
+        "language": "swift"
+      }
+    },
+    "CppValueSource": {
+      "android": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "SharedSpecializations": {
+      "android": {
+        "implementation": {
+          "className": "HybridSharedSpecializations"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSharedSpecializations"
+        },
+        "language": "swift"
+      }
+    },
+    "SharedSpecializationsCpp": {
+      "android": {
+        "implementation": {
+          "className": "HybridSharedSpecializationsCpp",
+          "include": "\"HybridSharedSpecializationsCpp.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSharedSpecializationsCpp",
+          "include": "\"HybridSharedSpecializationsCpp.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "SomeExternalObject": {
+      "android": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "kotlin"
+      },
+      "apple": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "swift"
+      }
+    }
+  }
+}

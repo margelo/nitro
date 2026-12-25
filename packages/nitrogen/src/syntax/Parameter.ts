@@ -1,46 +1,51 @@
 import type { ParameterDeclaration } from 'ts-morph'
 import type { CodeNode } from './CodeNode.js'
-import { escapeCppName, toReferenceType } from './helpers.js'
+import { escapeCppName } from './helpers.js'
 import type { Language } from '../getPlatformSpecs.js'
 import { type SourceFile, type SourceImport } from './SourceFile.js'
-import type { NamedType, Type } from './types/Type.js'
+import type { GetCodeOptions, NamedType, Type } from './types/Type.js'
 import { NamedWrappingType } from './types/NamedWrappingType.js'
-import { createNamedType } from './createType.js'
+import { createNamedType, type TypeParsingTarget } from './createType.js'
+import { SourceError, withSourceLocation } from '../SourceError.js'
+
+interface ParameterOptions {
+  generated?: boolean
+  codeOptions?: GetCodeOptions
+}
+
+type ParameterArguments = [string, Type, ParameterOptions?] | [ParameterDeclaration, TypeParsingTarget]
+
+function isDeclarationArguments(args: ParameterArguments): args is [ParameterDeclaration, TypeParsingTarget] {
+  return typeof args[0] !== 'string'
+}
 
 export class Parameter implements CodeNode {
   readonly type: NamedType
+  private readonly codeOptions: GetCodeOptions
 
-  constructor(name: string, type: Type)
-  constructor(parameter: ParameterDeclaration, language: Language)
-  constructor(...args: [string, Type] | [ParameterDeclaration, Language]) {
-    if (typeof args[0] === 'string' && typeof args[1] === 'object') {
+  constructor(name: string, type: Type, options?: ParameterOptions)
+  constructor(parameter: ParameterDeclaration, target: TypeParsingTarget)
+  constructor(...args: ParameterArguments) {
+    this.codeOptions = args[2]?.codeOptions ?? { context: 'parameter' }
+    if (!isDeclarationArguments(args)) {
       // constructor(...) #1
-      if (args.length !== 2)
-        throw new Error(`Missing arguments for new Parameter(...) overload #1!`)
       const [name, type] = args
       this.type = new NamedWrappingType(name, type)
-    } else if (typeof args[0] === 'object' && typeof args[1] === 'string') {
+    } else {
       // constructor(...) #2
-      const [param, language] = args
+      const [param, target] = args
+      if (param.isRestParameter()) {
+        throw new SourceError(param, 'Rest parameters are not supported by Nitrogen. Declare a single array parameter instead.')
+      }
       const name = param.getSymbolOrThrow().getEscapedName()
       const type = param.getType()
-      const isOptional =
-        param.hasQuestionToken() || param.isOptional() || type.isNullable()
-      this.type = createNamedType(
-        language,
-        name,
-        type,
-        isOptional,
-        param.getTypeNode()
+      const isOptional = param.hasQuestionToken() || param.isOptional() || type.getUnionTypes().some((t) => t.isUndefined())
+      this.type = withSourceLocation(param, () =>
+        createNamedType(target, name, type, isOptional, param.getTypeNode(), { isParameter: true })
       )
-    } else {
-      // constructor(...)???
-      throw new Error(`Invalid constructor! Arguments: ${args}`)
     }
-    if (this.type.name.startsWith('__')) {
-      throw new Error(
-        `Parameter names are not allowed to start with two underscores (__)! (In ${this.jsSignature})`
-      )
+    if (this.type.name.startsWith('__') && args[2]?.generated !== true) {
+      throw new Error(`Parameter names are not allowed to start with two underscores (__)! (In ${this.jsSignature})`)
     }
   }
 
@@ -56,24 +61,14 @@ export class Parameter implements CodeNode {
     const name = escapeCppName(this.name)
     switch (language) {
       case 'c++':
-        let cppType = this.type.getCode('c++')
-        if (this.type.canBePassedByReference) {
-          // T -> const T&
-          cppType = toReferenceType(cppType)
-        }
+        const cppType = this.type.getCode('c++', this.codeOptions)
         return `${cppType} ${name}`
       case 'swift':
-        let flags = ''
-        if (this.type.kind === 'function') {
-          flags = '@escaping '
-        }
-        return `${name}: ${flags + this.type.getCode('swift')}`
+        return `${name}: ${this.type.getCode('swift', { context: 'parameter' })}`
       case 'kotlin':
-        return `${name}: ${this.type.getCode('kotlin')}`
+        return `${name}: ${this.type.getCode('kotlin', { context: 'parameter' })}`
       default:
-        throw new Error(
-          `Language ${language} is not yet supported for parameters!`
-        )
+        throw new Error(`Language ${language} is not yet supported for parameters!`)
     }
   }
 
