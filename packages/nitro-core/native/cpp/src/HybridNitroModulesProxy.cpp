@@ -10,6 +10,10 @@
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/detail/HybridNitroModulesProxy.hpp>
 
+#include <cmath>
+#include <limits>
+#include <stdexcept>
+
 namespace margelo::nitro::detail {
 
 const std::shared_ptr<const HybridClass>& HybridNitroModulesProxy::Class::get() {
@@ -82,6 +86,10 @@ std::shared_ptr<HybridObject> HybridNitroModulesProxy::updateMemorySize(const st
 }
 
 ArrayBuffer HybridNitroModulesProxy::createNativeArrayBuffer(double size) {
+  const double maximumSizeExclusive = std::ldexp(1.0, std::numeric_limits<size_t>::digits);
+  if (!std::isfinite(size) || size < 0 || size >= maximumSizeExclusive) [[unlikely]] {
+    throw std::invalid_argument("ArrayBuffer size must be finite, non-negative, and within the platform size limit.");
+  }
   return ArrayBuffer::allocate(static_cast<size_t>(size));
 }
 

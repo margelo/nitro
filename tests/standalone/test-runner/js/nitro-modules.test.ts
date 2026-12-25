@@ -27,6 +27,8 @@ const REGISTERED_NAMES = [
   'test.external.Base',
 ]
 
+const INVALID_ARRAY_BUFFER_SIZE_ERROR = 'ArrayBuffer size must be finite, non-negative, and within the platform size limit.'
+
 const PRIMITIVES: { label: string; value: unknown }[] = [
   { label: 'undefined', value: undefined },
   { label: 'null', value: null },
@@ -105,6 +107,22 @@ export const cases = {
       const size = [0, 1, 4097, 16 * 1024 * 1024][3]!
 
       expect(Object.is(NitroModules.createNativeArrayBuffer(size).byteLength, size)).to.equal(true)
+    },
+
+    'createNativeArrayBuffer(NaN) throws': () => {
+      expect(() => NitroModules.createNativeArrayBuffer(Number.NaN)).to.throw(INVALID_ARRAY_BUFFER_SIZE_ERROR)
+    },
+
+    'createNativeArrayBuffer(-1) throws': () => {
+      expect(() => NitroModules.createNativeArrayBuffer(-1)).to.throw(INVALID_ARRAY_BUFFER_SIZE_ERROR)
+    },
+
+    'createNativeArrayBuffer(Infinity) throws': () => {
+      expect(() => NitroModules.createNativeArrayBuffer(Number.POSITIVE_INFINITY)).to.throw(INVALID_ARRAY_BUFFER_SIZE_ERROR)
+    },
+
+    'createNativeArrayBuffer(Number.MAX_VALUE) throws': () => {
+      expect(() => NitroModules.createNativeArrayBuffer(Number.MAX_VALUE)).to.throw(INVALID_ARRAY_BUFFER_SIZE_ERROR)
     },
 
     'createNativeArrayBuffer(...) returns independent memory every call': () => {
