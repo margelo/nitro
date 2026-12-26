@@ -1,0 +1,9 @@
+{
+  "extends": ["@react-native/typescript-config"],
+  "compilerOptions": {
+    "resolvePackageJsonImports": true,
+    "types": []
+  },
+  "include": ["src", "index.js", "__tests__"],
+  "exclude": ["**/node_modules", "**/Pods"]
+}

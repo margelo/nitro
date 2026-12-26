@@ -1,0 +1,141 @@
+{
+  "version": 2,
+  "classes": {
+    "Base": {
+      "android": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "kotlin"
+      },
+      "apple": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "swift"
+      }
+    },
+    "Child": {
+      "android": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "kotlin"
+      },
+      "apple": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "swift"
+      }
+    },
+    "CppBase": {
+      "android": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "CppChild": {
+      "android": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      },
+      "apple": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
+      }
+    },
+    "CppGrandchild": {
+      "android": {
+        "implementation": {
+          "className": "HybridCppGrandchild",
+          "include": "\"HybridCppGrandchild.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridCppGrandchild",
+          "include": "\"HybridCppGrandchild.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "Grandchild": {
+      "android": {
+        "implementation": {
+          "className": "HybridGrandchild"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridGrandchild"
+        },
+        "language": "swift"
+      }
+    },
+    "PlatformObject": {
+      "android": {
+        "implementation": {
+          "className": "HybridPlatformObject"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridPlatformObject"
+        },
+        "language": "swift"
+      }
+    },
+    "SomeExternalObjectChild": {
+      "android": {
+        "implementation": {
+          "className": "HybridSomeExternalObjectChild"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridSomeExternalObjectChild"
+        },
+        "language": "swift"
+      }
+    },
+    "TestObjectCpp": {
+      "android": {
+        "implementation": {
+          "className": "HybridTestObjectCpp",
+          "include": "\"HybridTestObjectCpp.hpp\""
+        },
+        "language": "c++"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTestObjectCpp",
+          "include": "\"HybridTestObjectCpp.hpp\""
+        },
+        "language": "c++"
+      }
+    },
+    "TestObjectSwiftKotlin": {
+      "android": {
+        "implementation": {
+          "className": "HybridTestObjectKotlin"
+        },
+        "language": "kotlin"
+      },
+      "apple": {
+        "implementation": {
+          "className": "HybridTestObjectSwift"
+        },
+        "language": "swift"
+      }
+    }
+  }
+}

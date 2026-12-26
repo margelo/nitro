@@ -1,0 +1,21 @@
+{
+  "name": "nitro-test",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "specs": "bun --filter nitro-test-external specs && rm -rf nitrogen/generated && bun nitrogen",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "nitro-core": "workspace:*",
+    "nitrogen": "workspace:*",
+    "nitro-test-external": "workspace:*"
+  },
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "imports": {
+    "#nitro/*": "./nitrogen/generated/shared/javascript/*.cjs"
+  }
+}

@@ -1,12 +1,8 @@
 import type { Language } from '../../getPlatformSpecs.js'
 import type { SourceFile, SourceImport } from '../SourceFile.js'
-import type { Type, TypeKind } from './Type.js'
+import type { GetCodeOptions, Type, TypeKind } from './Type.js'
 
 export class VoidType implements Type {
-  get canBePassedByReference(): boolean {
-    // It's void.
-    return false
-  }
   get kind(): TypeKind {
     return 'void'
   }
@@ -14,7 +10,7 @@ export class VoidType implements Type {
     return true
   }
 
-  getCode(language: Language): string {
+  getCode(language: Language, _options: GetCodeOptions): string {
     switch (language) {
       case 'c++':
         return 'void'
@@ -23,9 +19,7 @@ export class VoidType implements Type {
       case 'kotlin':
         return 'Unit'
       default:
-        throw new Error(
-          `Language ${language} is not yet supported for VoidType!`
-        )
+        throw new Error(`Language ${language} is not yet supported for VoidType!`)
     }
   }
   getExtraFiles(): SourceFile[] {

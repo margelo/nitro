@@ -1,19 +1,13 @@
 {
   "$schema": "https://nitro.margelo.com/nitro.schema.json",
-  "cxxNamespace": [
-    "$$cxxNamespace$$"
-  ],
-  "ios": {
-    "iosModuleName": "$$iosModuleName$$"
+  "environment": "react-native",
+  "cxxNamespace": ["$$cxxNamespace$$"],
+  "apple": {
+    "moduleName": "$$appleModuleName$$"
   },
   "android": {
-    "androidNamespace": [
-      "$$androidNamespace$$"
-    ],
-    "androidCxxLibName": "$$androidCxxLibName$$"
+    "namespace": ["$$androidNamespace$$"],
+    "cxxLibName": "$$androidCxxLibName$$"
   },
-  "autolinking": {},
-  "ignorePaths": [
-    "**/node_modules"
-  ]
+  "ignorePaths": ["**/node_modules"]
 }

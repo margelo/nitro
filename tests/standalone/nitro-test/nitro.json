@@ -1,0 +1,13 @@
+{
+  "$schema": "https://nitro.margelo.com/nitro.schema.json",
+  "environment": "bare",
+  "cxxNamespace": ["test"],
+  "apple": {
+    "moduleName": "NitroTest"
+  },
+  "android": {
+    "namespace": ["test"],
+    "cxxLibName": "NitroTest"
+  },
+  "ignorePaths": ["**/node_modules", "**/build"]
+}
